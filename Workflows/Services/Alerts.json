@@ -1,0 +1,596 @@
+{
+  "name": "PriceTracker - Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        688,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers"
+        },
+        "options": {}
+      },
+      "id": "97c93772-a1ec-442c-8b5e-b544ee15438d",
+      "name": "Load Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        976,
+        416
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Active customers that can receive a message by email or Telegram.\nconst rows = $input.all().map(i => i.json);\nreturn rows\n  .filter(c => String(c.Status || '').trim().toUpperCase() === 'ACTIVE')\n  .filter(c => String(c['Spreadsheet ID'] || '').trim() !== '')\n  .filter(c => !/^(none|off)$/i.test(String(c.Channel || '').trim()))\n  .filter(c => String(c.Email || '').trim() !== '' || String(c['Chat ID'] || '').trim() !== '')\n  .map(c => ({ json: c }));\n"
+      },
+      "id": "207905a3-0b8e-430b-81b0-e0d89cd7b933",
+      "name": "Filter Active Customers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "171d3bb2-a97a-4b2d-a724-a4ae0d2ab1fa",
+      "name": "Loop Customers",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1520,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Customers').item.json['Spreadsheet ID'] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "options": {}
+      },
+      "id": "7f9bc383-1be6-4864-877e-8ac515deb9ba",
+      "name": "Load Customer Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        432
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Customers').item.json['Spreadsheet ID'] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1759996950,
+          "mode": "list",
+          "cachedResultName": "Price History",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kb_wBkpGsN4k3T6HDpilfszmRuyiO1gwaqJEWohwzL4/edit#gid=1759996950"
+        },
+        "options": {}
+      },
+      "id": "e9814771-c73a-476a-b3e8-d5038bda15f5",
+      "name": "Load Customer Price History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        432
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds one message per customer with all of their alerts, plus the flag updates for the Products sheet.\nconst DROP_PERCENT = 1;     // alert when the price falls by at least this %\nconst INCREASE_PERCENT = 1; // alert when the price rises by at least this %\nconst ERROR_STREAK = 3;     // alert after this many failed checks in a row\nconst FRESH_HOURS = 7;      // only react to checks from the latest price-check run\n\nlet customer;\ntry { customer = $('Loop Customers').item.json; } catch (error) { customer = $('Loop Customers').first().json; }\n\nconst AR = '٠١٢٣٤٥٦٧٨٩';\nconst num = v => {\n  const s = String(v == null ? '' : v)\n    .replace(/[٠-٩]/g, d => AR.indexOf(d))\n    .replace(/٫/g, '.').replace(/٬/g, '').replace(/,/g, '')\n    .replace(/[^0-9.]/g, '');\n  const n = Number(s);\n  return Number.isFinite(n) ? n : 0;\n};\nconst truthy = v => /^(true|yes|1)$/i.test(String(v == null ? '' : v).trim());\nconst fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });\nconst money = (n, c) => (n == null ? '؟' : fmt(n) + ' ' + (c || 'EGP'));\nconst statusOf = r => String(r.Status || '').trim().toUpperCase();\n\nconst products = $('Load Customer Products').all().map(i => i.json)\n  .filter(p => String(p['Product ID'] || '').trim() !== '')\n  .filter(p => !/^(false|no|0|inactive)$/i.test(String(p.Active || '').trim()))\n  .filter(p => !truthy(p.Deleted));\nconst histAll = $input.all().map(i => i.json)\n  .filter(r => String(r['Product ID'] || '').trim() !== '');\nconst histFor = pid => histAll\n  .filter(r => String(r['Product ID']).trim() === String(pid).trim())\n  .sort((a, b) => (Date.parse(a.Date) || 0) - (Date.parse(b.Date) || 0));\nconst isFresh = r => (Date.now() - (Date.parse(r.Date) || 0)) <= FRESH_HOURS * 3600000;\nconst okRows = rows => rows.filter(r => statusOf(r) === 'OK' && num(r.Price) > 0);\n\nconst custName = String(customer.Name || '');\nconst email = String(customer.Email || '').trim();\nconst chatId = String(customer['Chat ID'] || '').trim();\nlet channel = /telegram/i.test(String(customer.Channel || '')) && chatId ? 'telegram' : 'email';\nif (channel === 'email' && !email && chatId) channel = 'telegram';\nconst canSend = (channel === 'email' && !!email) || (channel === 'telegram' && !!chatId);\n\nconst alerts = [];\nconst updates = [];\nfor (const p of products) {\n  const pid = p['Product ID'];\n  const rows = histFor(pid);\n  if (!rows.length) continue;\n  const ok = okRows(rows);\n  const lastAny = rows[rows.length - 1];\n  const last = ok.length ? ok[ok.length - 1] : null;\n  const prev = ok.length > 1 ? ok[ok.length - 2] : null;\n  const latestIsOk = !!last && lastAny === last;\n  const name = p.Name || lastAny.Product || 'منتج';\n  const url = p.URL || lastAny.URL || '';\n  const cur = last ? (last.Currency || 'EGP') : 'EGP';\n  const target = num(p['Target Price']);\n\n  let tSent = truthy(p['Target Alert Sent']);\n  let tEver = truthy(p['Target Alert Ever Sent']);\n  let uSent = truthy(p['Unavailable Alert Sent']);\n  let ce = parseInt(num(p['Consecutive Errors']), 10) || 0;\n  let teSent = truthy(p['Tracking Error Alert Sent']);\n  let dirty = false;\n  let targetAlerted = false;\n\n  // 1) Target reached (first time / again after the price went back above it)\n  if (target > 0 && last) {\n    const price = num(last.Price);\n    const hit = price <= target;\n    if (hit && !tSent) {\n      alerts.push(tEver\n        ? `🔻 ${name}\\nالسعر نزل تاني تحت هدفك! بقى بـ ${money(price, cur)} وهدفك ${money(target, cur)}\\nالرابط: ${url}`\n        : `🎯 ${name}\\nالسعر وصل لهدفك! بقى بـ ${money(price, cur)} وهدفك كان ${money(target, cur)}\\nالرابط: ${url}`);\n      tSent = true; tEver = true; dirty = true; targetAlerted = true;\n    } else if (!hit && tSent) {\n      tSent = false; dirty = true;\n    }\n  }\n\n  // 2) Price drop / increase: only when the newest check succeeded and belongs to the latest run.\n  //    Comparing the two newest OK rows means a failed check can't resend an old change.\n  if (latestIsOk && prev && isFresh(last)) {\n    const now = num(last.Price);\n    const before = num(prev.Price);\n    const chg = Math.round(((now - before) / before) * 1000) / 10;\n    if (chg <= -DROP_PERCENT && !targetAlerted) {\n      alerts.push(`📉 ${name}\\nالسعر نزل ${Math.abs(chg)}%: من ${money(before, cur)} لـ ${money(now, cur)}${target > 0 ? `\\nهدفك: ${money(target, cur)}` : ''}\\nالرابط: ${url}`);\n    } else if (chg >= INCREASE_PERCENT) {\n      alerts.push(`📈 ${name}\\nالسعر زاد ${chg}%: من ${money(before, cur)} لـ ${money(now, cur)}\\nالرابط: ${url}`);\n    }\n  }\n\n  // 3) Unavailable / back in stock\n  const oos = String(lastAny.Stock || '') === 'Out of Stock' || statusOf(lastAny) === 'UNAVAILABLE';\n  if (oos && !uSent) {\n    alerts.push(`🚫 ${name}\\nبقى غير متوفر (Out of Stock) في آخر فحص. هنبلغك أول ما يرجع.\\nالرابط: ${url}`);\n    uSent = true; dirty = true;\n  } else if (!oos && uSent && statusOf(lastAny) === 'OK') {\n    alerts.push(`📦 ${name}\\nرجع متوفر تاني${last ? ` بسعر ${money(num(last.Price), cur)}` : ''}!\\nالرابط: ${url}`);\n    uSent = false; dirty = true;\n  }\n\n  // 4) Tracking errors: count the failed checks at the end of the history (safe to re-run).\n  let streak = 0;\n  for (let i = rows.length - 1; i >= 0 && statusOf(rows[i]) === 'ERROR'; i--) streak++;\n  if (streak !== ce) { ce = streak; dirty = true; }\n  if (streak >= ERROR_STREAK && !teSent) {\n    alerts.push(`🛠️ ${name}\\nمقدرناش نقرا السعر ${streak} مرات ورا بعض. راجع اللينك أو الـ Selector بتاع المنتج.\\nالرابط: ${url}`);\n    teSent = true; dirty = true;\n  } else if (streak === 0 && teSent) {\n    teSent = false; dirty = true;\n  }\n\n  if (dirty) {\n    updates.push({\n      'Product ID': pid,\n      'Target Alert Sent': tSent ? 'TRUE' : 'FALSE',\n      'Target Alert Ever Sent': tEver ? 'TRUE' : 'FALSE',\n      'Unavailable Alert Sent': uSent ? 'TRUE' : 'FALSE',\n      'Consecutive Errors': String(ce),\n      'Tracking Error Alert Sent': teSent ? 'TRUE' : 'FALSE'\n    });\n  }\n}\n\nconst hasAlerts = alerts.length > 0 && canSend;\nconst subject = alerts.length ? `🔔 تنبيهات الأسعار (${alerts.length})` : '';\nlet body = alerts.length\n  ? `أهلاً ${custName}، عندك تنبيهات جديدة:` + '\\n\\n' + alerts.join('\\n\\n──────────\\n\\n') + '\\n\\n— Price Tracker'\n  : '';\nconst text = body.length > 4000 ? body.slice(0, 3990) + '\\n…' : body;\nreturn [{ json: { hasAlerts, alertCount: alerts.length, customerName: custName, channel, email, chatId, subject, body, text, updates } }];\n"
+      },
+      "id": "b7067b4a-50e0-41e7-ae05-7f2a80502244",
+      "name": "Detect - Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ffd4ce5c-4d51-4339-87c9-4a453fbddd8f",
+              "leftValue": "={{ $json.hasAlerts }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "63b7736a-ceae-4747-bd5c-05b65e793fbb",
+      "name": "Has Alerts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2528,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "893eb341-8bc8-4f4e-ae5b-99f821bb0612",
+      "name": "Send Alert Email (swappable)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3392,
+        192
+      ],
+      "webhookId": "a8d80724-1762-4e7e-aedf-418e4689abeb",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// If sending failed, save nothing: the flags stay as they were, so the same alerts are retried next run.\n// (Consecutive Errors is recounted from the history every run, so nothing is lost.)\nconst d = $('Detect - Alerts').first().json;\nconst sendFailed = d.hasAlerts && !!$input.first().json.error;\nconst updates = sendFailed ? [] : (d.updates || []);\nif (!updates.length) return [{ json: { skip: true, sendFailed } }];\nreturn updates.map(x => ({ json: x }));\n"
+      },
+      "id": "8e602771-d700-4af8-992a-19fe33aaca45",
+      "name": "Expand Updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "32017f36-4b7c-4048-81b3-eb170dc46028",
+              "leftValue": "={{ $json.skip !== true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "68799bbf-5174-46fc-8b04-9fb82bd0b5ec",
+      "name": "Updates Needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Customers').item.json['Spreadsheet ID'] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Product ID": "={{ $json['Product ID'] }}",
+            "Target Alert Sent": "={{ $json['Target Alert Sent'] }}",
+            "Target Alert Ever Sent": "={{ $json['Target Alert Ever Sent'] }}",
+            "Unavailable Alert Sent": "={{ $json['Unavailable Alert Sent'] }}",
+            "Consecutive Errors": "={{ $json['Consecutive Errors'] }}",
+            "Tracking Error Alert Sent": "={{ $json['Tracking Error Alert Sent'] }}"
+          },
+          "matchingColumns": [
+            "Product ID"
+          ],
+          "schema": [
+            {
+              "id": "Product ID",
+              "displayName": "Product ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Target Alert Sent",
+              "displayName": "Target Alert Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Target Alert Ever Sent",
+              "displayName": "Target Alert Ever Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Unavailable Alert Sent",
+              "displayName": "Unavailable Alert Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Consecutive Errors",
+              "displayName": "Consecutive Errors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tracking Error Alert Sent",
+              "displayName": "Tracking Error Alert Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b41901ab-cdb6-4608-b87e-fb0402203e1b",
+      "name": "Update Product Flags",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3328,
+        432
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "955c1618-5b70-4385-9920-439964b7a799",
+              "leftValue": "={{ $json.channel === 'telegram' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5902b32e-0d20-46fe-9aad-9169aea0d7ee",
+      "name": "Via Telegram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2688,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c8441196-c44b-45bc-972e-2d9e2915e388",
+      "name": "Send Alert Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3152,
+        160
+      ],
+      "webhookId": "09acd32f-4fd3-4552-b0ca-dab978ac1d18",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Load Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customers": {
+      "main": [
+        [
+          {
+            "node": "Filter Active Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active Customers": {
+      "main": [
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Customers": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Load Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customer Products": {
+      "main": [
+        [
+          {
+            "node": "Load Customer Price History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customer Price History": {
+      "main": [
+        [
+          {
+            "node": "Detect - Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect - Alerts": {
+      "main": [
+        [
+          {
+            "node": "Has Alerts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Alerts?": {
+      "main": [
+        [
+          {
+            "node": "Via Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Expand Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert Email (swappable)": {
+      "main": [
+        [
+          {
+            "node": "Expand Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Updates": {
+      "main": [
+        [
+          {
+            "node": "Updates Needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Updates Needed?": {
+      "main": [
+        [
+          {
+            "node": "Update Product Flags",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Product Flags": {
+      "main": [
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Via Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Send Alert Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Alert Email (swappable)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert Telegram": {
+      "main": [
+        [
+          {
+            "node": "Expand Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dc4b7232-5d03-4053-9507-2fec1056d514",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "TUahlTuqox2887UF",
+  "tags": []
+}

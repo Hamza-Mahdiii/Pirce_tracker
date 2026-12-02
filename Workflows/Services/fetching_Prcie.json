@@ -1,0 +1,774 @@
+{
+  "name": "fetching_Prcie",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8,14,20 * * *"
+            }
+          ]
+        }
+      },
+      "id": "8dee6fe4-331b-4909-b16d-681adfc0ef51",
+      "name": "Schedule - Price Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -336,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://open.er-api.com/v6/latest/EGP",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "212487bb-2cf5-4a9b-a5f9-3b68f6a72a83",
+      "name": "Get Exchange Rates (EGP Base)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -112,
+        -208
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "875ffa3e-ebe1-4309-b74d-f26d4fb60fb7",
+      "name": "Load Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        112,
+        -208
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nreturn rows\n  .filter(c => String(c.Status || '').trim().toUpperCase() === 'ACTIVE')\n  .filter(c => String(c['Spreadsheet ID'] || '').trim() !== '')\n  .map(c => ({ json: c }));"
+      },
+      "id": "765e1e59-837c-4167-a32b-f00ef4df9ece",
+      "name": "Filter Active Customers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Customers').item.json['Spreadsheet ID'] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12eJbNntqqf-SrWbccMh8NTrU9wkiU1OC8EW39w3Lbq4/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "265b11c1-1c38-460a-a117-84bdbc545a16",
+      "name": "Load Customer Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        64
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Customers').item.json['Spreadsheet ID'] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1759996950,
+          "mode": "list",
+          "cachedResultName": "Price History",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12eJbNntqqf-SrWbccMh8NTrU9wkiU1OC8EW39w3Lbq4/edit#gid=1759996950"
+        },
+        "options": {}
+      },
+      "id": "fac4c6ca-fd9d-447d-bc84-78e4ab15cfe8",
+      "name": "Load Customer Price History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        64
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const customer = $('Loop Customers').item.json;\nconst products = $('Load Customer Products').all().map(i => i.json);\n\nreturn products\n  .filter(p => String(p['Active'] ?? p.active ?? '').trim().toUpperCase() === 'TRUE')\n  .filter(p => String(p['URL'] || p.url || '').trim() !== '')\n  .map(p => ({\n    json: {\n      productId: String(p['Product ID'] || p.productId || ''),\n      name: p['Name'] || p.name || '',\n      url: String(p['URL'] || p.url || '').trim(),\n      selector: String(p['Selector'] || p.selector || '').trim(),\n      target: p['Target Price'] ?? p.target ?? '',\n      spreadsheetId: customer['Spreadsheet ID'],\n      customerId: customer['Customer ID'] || '',\n      customerName: customer.Name || '',\n      customerEmail: customer.Email || '',\n      currency: String(p['Currency'] || p.currency || 'EGP').toUpperCase()\n    }\n  }));"
+      },
+      "id": "3995e8cc-3574-46b4-973f-682d9b2071f1",
+      "name": "Prepare Active Customer Products",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        64
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d70b8077-ccd8-4656-a390-721173169c64",
+      "name": "Loop Customers",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "scrape",
+        "url": "={{ $json.url }}",
+        "scrapeOptions": {
+          "options": {
+            "formats": {
+              "format": [
+                {
+                  "type": "rawHtml"
+                }
+              ]
+            },
+            "headers": {},
+            "onlyMainContent": false,
+            "proxy": "stealth",
+            "storeInCache": false,
+            "timeout": 60000
+          }
+        },
+        "requestOptions": {}
+      },
+      "id": "1e9c6f08-6e5c-49ed-9b4f-6fa5ac6ddb55",
+      "name": "Firecrawl - Fetch Product HTML",
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        320
+      ],
+      "credentials": {
+        "firecrawlApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "h",
+              "name": "html",
+              "value": "={{ $json.data?.rawHtml ?? $json.rawHtml ?? $json.data?.html ?? $json.html ?? \"\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2f6c2d01-297c-4523-927d-740f8a3d910b",
+      "name": "Extract Raw HTML",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1664,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "html",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "priceText",
+              "cssSelector": "={{ $('Loop Customer Products').item.json.selector || ($('Loop Customer Products').item.json.url.includes('jumia') ? 'span.-b.-ubpt.-tal.-fs24, .-fs24.-b' : '.a-price .a-offscreen, #corePrice_feature_div .a-offscreen, .a-price-whole') }}",
+              "returnArray": true
+            },
+            {
+              "key": "stockText",
+              "cssSelector": "={{ $('Loop Customer Products').item.json.url.includes('jumia') ? '.stock, .availability, .-df.-i-ctr' : '#availability, #outOfStock, .stock, .availability' }}",
+              "returnArray": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ba18ee1a-dbbb-4581-acda-531e0ed342b3",
+      "name": "Extract Current Price",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        1888,
+        320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const p = $('Loop Customer Products').item.json;\nconst AR = '٠١٢٣٤٥٦٧٨٩';\nconst num = v => {\n  const s = String(v == null ? '' : v)\n    .replace(/[٠-٩]/g, d => AR.indexOf(d))\n    .replace(/٫/g, '.')\n    .replace(/٬/g, '')\n    .replace(/,/g, '')\n    .replace(/[^0-9.]/g, '');\n  const n = Number(s);\n  return Number.isFinite(n) ? n : 0;\n};\nconst first = v => Array.isArray(v)\n  ? String(v.find(x => String(x).trim()) ?? '')\n  : String(v ?? '');\nconst rawText = first($json.priceText).trim();\nconst raw = num(rawText);\n\n// amazon.eg and jumia.com.eg always show prices in EGP, whatever the product's Currency column says.\nlet host = '';\ntry { host = new URL(p.url).hostname.toLowerCase().replace(/^www\\./, ''); } catch (error) { host = ''; }\nconst egpStore = /(^|\\.)(amazon\\.eg|jumia\\.com\\.eg)$/.test(host);\nconst currency = egpStore ? 'EGP' : String(p.currency || 'EGP').toUpperCase();\nconst rates = $('Get Exchange Rates (EGP Base)').first()?.json?.rates || {};\nlet fx = 1;\nif (currency !== 'EGP') fx = rates[currency] ? 1 / Number(rates[currency]) : null;\n\nconst historyRows = $('Load Customer Price History').all().map(i => i.json)\n  .filter(r => String(r['Product ID'] ?? r.productId ?? '').trim() === String(p.productId || '').trim())\n  .filter(r => String(r.Status ?? r.status ?? '').trim().toUpperCase() !== 'ERROR')\n  .map(r => ({\n    price: num(r.Price ?? r.price),\n    date: String(r.Date ?? r.date ?? '')\n  }))\n  .filter(r => r.price > 0)\n  .sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));\nconst last = historyRows.length ? historyRows[historyRows.length - 1].price : null;\nconst target = num(p.target) || null;\n\n// ---- Stock ----\nconst stockText = (Array.isArray($json.stockText) ? $json.stockText.join(' ') : String($json.stockText ?? '')).toLowerCase();\nconst OOS = /(out of stock|currently unavailable|sold out|unavailable|نفد|غير متوفر|غير متاح)/i;\nconst IN_STOCK = /(in stock|available|add to cart|متوفر|متاح|أضف إلى السلة)/i;\nlet stock = 'Unknown';\nif (OOS.test(stockText)) stock = 'Out of Stock';\nelse if (IN_STOCK.test(stockText)) stock = 'In Stock';\nif (!raw && stock === 'Unknown') {\n  // No price and no availability block: look for a clear \"unavailable\" sentence in the visible page.\n  let html = '';\n  try { html = String($('Extract Raw HTML').item.json.html || ''); } catch (error) { html = ''; }\n  const visible = html.replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ');\n  if (/(currently unavailable|this (product|item) is (currently )?out of stock|غير متوفر حالي|نفدت الكمية)/i.test(visible)) {\n    stock = 'Out of Stock';\n  }\n}\n\n// ---- Status ----\nlet current = null;\nlet changePercent = null;\nlet status = 'ERROR';\nlet reason = '';\nif (!raw) {\n  if (stock === 'Out of Stock') {\n    // Out-of-stock pages usually have no price. That is not a tracking error.\n    status = 'UNAVAILABLE';\n    reason = 'Product is out of stock';\n  } else {\n    reason = $json.error ? 'Firecrawl page fetch failed' : 'Price selector found no value';\n  }\n} else if (fx === null || !Number.isFinite(fx)) {\n  reason = 'No exchange rate available for ' + currency;\n} else {\n  current = Math.round(raw * fx * 100) / 100;\n  changePercent = last && last > 0\n    ? Math.round(((current - last) / last) * 10000) / 100\n    : null;\n  status = 'OK';\n}\n\nconst hitTarget = current !== null && target !== null && current <= target;\nconst dropped = current !== null && last !== null && changePercent !== null && changePercent <= -1;\nlet verdict = status === 'UNAVAILABLE' ? 'Out of Stock' : 'Check Failed';\nif (status === 'OK') {\n  if (hitTarget) verdict = 'Target Reached';\n  else if (target === null) verdict = dropped ? 'Price Dropped' : 'No Target';\n  else if (dropped) verdict = 'Price Dropped';\n  else verdict = 'Above Target';\n}\nreturn {\n  json: {\n    spreadsheetId: p.spreadsheetId,\n    customerId: p.customerId,\n    customerName: p.customerName,\n    productId: p.productId,\n    name: p.name,\n    url: p.url,\n    currency,\n    rawPrice: rawText || '',\n    price: current,\n    target,\n    previousPrice: last,\n    changePercent,\n    dropped,\n    hitTarget,\n    status,\n    stock,\n    verdict,\n    reason,\n    checkedAt: new Date().toISOString()\n  }\n};\n"
+      },
+      "id": "9f0e7d5b-6ced-4c81-a5ed-5f3b01885182",
+      "name": "Compare Current Price",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Price History",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.checkedAt }}",
+            "Product ID": "={{ $json.productId }}",
+            "Product": "={{ $json.name }}",
+            "URL": "={{ $json.url }}",
+            "Price": "={{ $json.price }}",
+            "Raw Price": "={{ $json.rawPrice }}",
+            "Currency": "={{ $json.currency }}",
+            "Change %": "={{ $json.changePercent }}",
+            "Status": "={{ $json.status }}",
+            "Stock": "={{ $json.stock }}",
+            "Verdict": "={{ $json.verdict }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product ID",
+              "displayName": "Product ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product",
+              "displayName": "Product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URL",
+              "displayName": "URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Price",
+              "displayName": "Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Raw Price",
+              "displayName": "Raw Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Change %",
+              "displayName": "Change %",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Stock",
+              "displayName": "Stock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Verdict",
+              "displayName": "Verdict",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b9320ac5-fd09-4718-b850-fa9d29850ecf",
+      "name": "Append Customer Price History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2336,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: $('Compare Current Price').item.json };"
+      },
+      "id": "2006008c-9abc-443d-a678-5167998146f5",
+      "name": "Restore Product Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2544,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "id": "1405a27c-f9ff-4d8e-8449-309dece793b5",
+      "name": "Pause Between Product Checks",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2768,
+        320
+      ],
+      "webhookId": "38d6bb63-9e89-4a99-aea9-f6a5f2b290c4"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": "={{ $prevNode.name === 'Prepare Active Customer Products' }}"
+        }
+      },
+      "id": "4edb6498-6211-44f6-9b14-1d9c020e0ee1",
+      "name": "Loop Customer Products",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3ecb378e-ba6f-4538-a45d-b4245364b65e",
+              "leftValue": "={{ $json.url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "46910cc1-a1fa-4d08-a3c4-8e3e57a5e73c",
+      "name": "Has Product To Check?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TUahlTuqox2887UF",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/TUahlTuqox2887UF",
+          "cachedResultName": "PriceTracker - Alerts"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "95113f3b-c217-4524-8e0f-390df38933c3",
+      "name": "Run Alerts Workflow",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        -224
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule - Price Check": {
+      "main": [
+        [
+          {
+            "node": "Get Exchange Rates (EGP Base)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Exchange Rates (EGP Base)": {
+      "main": [
+        [
+          {
+            "node": "Load Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customers": {
+      "main": [
+        [
+          {
+            "node": "Filter Active Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active Customers": {
+      "main": [
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customer Products": {
+      "main": [
+        [
+          {
+            "node": "Load Customer Price History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customer Price History": {
+      "main": [
+        [
+          {
+            "node": "Prepare Active Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Active Customer Products": {
+      "main": [
+        [
+          {
+            "node": "Loop Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Customers": {
+      "main": [
+        [
+          {
+            "node": "Run Alerts Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firecrawl - Fetch Product HTML": {
+      "main": [
+        [
+          {
+            "node": "Extract Raw HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Raw HTML": {
+      "main": [
+        [
+          {
+            "node": "Extract Current Price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Current Price": {
+      "main": [
+        [
+          {
+            "node": "Compare Current Price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Current Price": {
+      "main": [
+        [
+          {
+            "node": "Append Customer Price History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Customer Price History": {
+      "main": [
+        [
+          {
+            "node": "Restore Product Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Product Context": {
+      "main": [
+        [
+          {
+            "node": "Pause Between Product Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause Between Product Checks": {
+      "main": [
+        [
+          {
+            "node": "Loop Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Customer Products": {
+      "main": [
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Product To Check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Product To Check?": {
+      "main": [
+        [
+          {
+            "node": "Firecrawl - Fetch Product HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "096a3177-ba81-4af9-abbd-9b10ad581803",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "RpZo4R9zDGg0boD8",
+  "tags": []
+}

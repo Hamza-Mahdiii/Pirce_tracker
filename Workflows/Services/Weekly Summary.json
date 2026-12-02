@@ -1,0 +1,400 @@
+{
+  "name": "Weekly Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * 5"
+            }
+          ]
+        }
+      },
+      "id": "02e4a13b-323e-450b-9d9a-7c87992205d9",
+      "name": "Schedule - Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        2928,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers"
+        },
+        "options": {}
+      },
+      "id": "2b3147b4-4699-4776-9d1e-df960cdd3b4a",
+      "name": "Load Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3200,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Active customers that can receive a message by email or Telegram.\nconst rows = $input.all().map(i => i.json);\nreturn rows\n  .filter(c => String(c.Status || '').trim().toUpperCase() === 'ACTIVE')\n  .filter(c => String(c['Spreadsheet ID'] || '').trim() !== '')\n  .filter(c => !/^(none|off)$/i.test(String(c.Channel || '').trim()))\n  .filter(c => String(c.Email || '').trim() !== '' || String(c['Chat ID'] || '').trim() !== '')\n  .map(c => ({ json: c }));\n"
+      },
+      "id": "672b3295-87f6-4eaa-9d44-16ba90e2e2b3",
+      "name": "Filter Active Customers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3456,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8097100b-d7f5-4c96-93ed-37ac7c65a516",
+      "name": "Loop Customers",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3712,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Customers').item.json['Spreadsheet ID'] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "options": {}
+      },
+      "id": "4fab16d4-33bb-43bc-b75b-110b60bafe85",
+      "name": "Load Customer Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3968,
+        864
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Loop Customers').item.json['Spreadsheet ID'] }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1759996950,
+          "mode": "list",
+          "cachedResultName": "Price History"
+        },
+        "options": {}
+      },
+      "id": "292eb914-17f4-4a3a-9fe4-4c3f44c0650e",
+      "name": "Load Customer Price History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4240,
+        864
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Weekly summary for one customer.\nlet customer;\ntry { customer = $('Loop Customers').item.json; } catch (error) { customer = $('Loop Customers').first().json; }\n\nconst AR = '٠١٢٣٤٥٦٧٨٩';\nconst num = v => {\n  const s = String(v == null ? '' : v)\n    .replace(/[٠-٩]/g, d => AR.indexOf(d))\n    .replace(/٫/g, '.').replace(/٬/g, '').replace(/,/g, '')\n    .replace(/[^0-9.]/g, '');\n  const n = Number(s);\n  return Number.isFinite(n) ? n : 0;\n};\nconst truthy = v => /^(true|yes|1)$/i.test(String(v == null ? '' : v).trim());\nconst fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });\nconst money = (n, c) => (n == null ? '؟' : fmt(n) + ' ' + (c || 'EGP'));\nconst statusOf = r => String(r.Status || '').trim().toUpperCase();\n\nconst products = $('Load Customer Products').all().map(i => i.json)\n  .filter(p => String(p['Product ID'] || '').trim() !== '')\n  .filter(p => !/^(false|no|0|inactive)$/i.test(String(p.Active || '').trim()))\n  .filter(p => !truthy(p.Deleted));\nconst histAll = $input.all().map(i => i.json)\n  .filter(r => String(r['Product ID'] || '').trim() !== '');\nconst histFor = pid => histAll\n  .filter(r => String(r['Product ID']).trim() === String(pid).trim())\n  .sort((a, b) => (Date.parse(a.Date) || 0) - (Date.parse(b.Date) || 0));\n\nconst custName = String(customer.Name || '');\nconst email = String(customer.Email || '').trim();\nconst chatId = String(customer['Chat ID'] || '').trim();\nlet channel = /telegram/i.test(String(customer.Channel || '')) && chatId ? 'telegram' : 'email';\nif (channel === 'email' && !email && chatId) channel = 'telegram';\nconst canSend = (channel === 'email' && !!email) || (channel === 'telegram' && !!chatId);\n\nconst since = Date.now() - 7 * 24 * 3600000;\nconst lines = [];\nlet dropped = 0, increased = 0, atTarget = 0, unavailable = 0;\nlet best = null;\nfor (const p of products) {\n  const rows = histFor(p['Product ID']);\n  const ok = rows.filter(r => statusOf(r) === 'OK' && num(r.Price) > 0);\n  const week = ok.filter(r => (Date.parse(r.Date) || 0) >= since);\n  if (!week.length) continue;\n  const before = ok.filter(r => (Date.parse(r.Date) || 0) < since);\n  const cur = week[week.length - 1].Currency || 'EGP';\n  // Start of the week = last price before the 7-day window, or the first price inside it.\n  const start = num((before.length ? before[before.length - 1] : week[0]).Price);\n  const now = num(week[week.length - 1].Price);\n  const prices = week.map(r => num(r.Price));\n  const min = Math.min(...prices), max = Math.max(...prices);\n  const pct = start > 0 ? Math.round((now - start) / start * 1000) / 10 : 0;\n  if (pct < 0) dropped++;\n  if (pct > 0) increased++;\n  if (pct < 0 && (!best || pct < best.pct)) best = { name: p.Name, pct };\n  const arrow = pct < 0 ? '📉' : (pct > 0 ? '📈' : '➡️');\n  let line = `${arrow} ${p.Name}\\nأول الأسبوع: ${money(start, cur)} | دلوقتي: ${money(now, cur)} (${pct > 0 ? '+' : ''}${pct}%)\\nأقل سعر: ${money(min, cur)} | أعلى سعر: ${money(max, cur)}`;\n  const target = num(p['Target Price']);\n  if (target > 0) {\n    if (now <= target) { atTarget++; line += `\\n🎯 السعر وصل لهدفك (${money(target, cur)})`; }\n    else line += `\\nفاضل ${money(now - target, cur)} على هدفك (${money(target, cur)})`;\n  }\n  const lastAny = rows[rows.length - 1];\n  if (String(lastAny.Stock || '') === 'Out of Stock' || statusOf(lastAny) === 'UNAVAILABLE') {\n    unavailable++; line += '\\n🚫 آخر فحص: غير متوفر';\n  }\n  if (p.URL) line += `\\nالرابط: ${p.URL}`;\n  lines.push(line);\n}\n\nconst hasAlerts = lines.length > 0 && canSend;\nconst subject = lines.length ? `📊 ملخص أسعار الأسبوع` : '';\nlet header = `أهلاً ${custName}، ده ملخص أسعار الأسبوع:\\n` +\n  `بتتابع ${lines.length} منتج · 📉 ${dropped} نزل · 📈 ${increased} زاد · 🎯 ${atTarget} وصل للهدف` +\n  (unavailable ? ` · 🚫 ${unavailable} غير متوفر` : '');\nif (best) header += `\\n🔥 أكبر نزول: ${best.name} (${best.pct}%)`;\nconst body = lines.length ? header + '\\n\\n' + lines.join('\\n\\n──────────\\n\\n') + '\\n\\n— Price Tracker' : '';\nconst text = body.length > 4000 ? body.slice(0, 3990) + '\\n…' : body;\nreturn [{ json: { hasAlerts, alertCount: lines.length, customerName: custName, channel, email, chatId, subject, body, text } }];\n"
+      },
+      "id": "3de16fb3-b0b3-4c9d-8239-eb5dc3af193c",
+      "name": "Detect - Alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4496,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ebfd9fb8-5dc2-4d79-9953-0e576cd796aa",
+              "leftValue": "={{ $json.hasAlerts }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8b64bcb0-709e-460a-b756-16901f458248",
+      "name": "Has Alerts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4752,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "790f06bd-0da0-40fc-910b-d80ec7d02d4e",
+      "name": "Send Alert Email (swappable)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        5232,
+        976
+      ],
+      "webhookId": "2d822986-0cac-4275-bdf8-d17e3e223aa4",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b3cd33e6-a435-402b-986b-c367576f8b67",
+              "leftValue": "={{ $json.channel === 'telegram' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "02aa3e60-cb49-495f-8540-75eeb8e385a9",
+      "name": "Via Telegram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5008,
+        864
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c6c65d50-96f8-4c31-b9c3-1a293fb147e6",
+      "name": "Send Alert Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5232,
+        752
+      ],
+      "webhookId": "771e1c8d-97f6-4063-9578-3ab803e1fb36",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule - Trigger": {
+      "main": [
+        [
+          {
+            "node": "Load Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customers": {
+      "main": [
+        [
+          {
+            "node": "Filter Active Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active Customers": {
+      "main": [
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Customers": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Load Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customer Products": {
+      "main": [
+        [
+          {
+            "node": "Load Customer Price History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Customer Price History": {
+      "main": [
+        [
+          {
+            "node": "Detect - Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect - Alerts": {
+      "main": [
+        [
+          {
+            "node": "Has Alerts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Alerts?": {
+      "main": [
+        [
+          {
+            "node": "Via Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert Email (swappable)": {
+      "main": [
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Via Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Send Alert Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Alert Email (swappable)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert Telegram": {
+      "main": [
+        [
+          {
+            "node": "Loop Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f6cfa063-db6c-43fb-a803-ae65df51bfb1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "jQCqdKQBaLFlr0gY",
+  "tags": []
+}

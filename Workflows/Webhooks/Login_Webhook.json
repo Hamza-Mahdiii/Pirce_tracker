@@ -1,0 +1,291 @@
+{
+  "name": "Login_Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "74acf1ee-f6e8-4dda-badc-ac7c72016f5b",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d9f27caa-88cc-4edc-9986-d7e80cc5af11",
+      "name": "API - Login - Credentials Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer ID": "={{ $json.customerId }}",
+            "Token Hash": "={{ $json.tokenHash }}"
+          },
+          "matchingColumns": [
+            "Customer ID"
+          ],
+          "schema": [
+            {
+              "id": "Customer ID",
+              "displayName": "Customer ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Token Hash",
+              "displayName": "Token Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "4418912b-078e-4151-b637-07ea3ecbed39",
+      "name": "API - Login - Update Token Hash",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        -80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, token: $('API - Login - Verify Credentials1').first().json.token, customer: $('API - Login - Verify Credentials1').first().json.customer, message: 'Login successful.' } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3fb0a1a6-408d-47b5-b53e-f8c8dac3b08e",
+      "name": "API - Login - Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        688,
+        -80
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.httpStatus === 500 ? \"token_update_failed\" : ($json.error || \"invalid_credentials\"), message: $json.httpStatus === 500 ? \"Could not update the login token. Please try again.\" : ($json.message || \"Invalid email or password.\") } }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus || ($json.error ? 500 : 401) }}"
+        }
+      },
+      "id": "3294c487-3570-4ff9-b7c3-213ad815cbfa",
+      "name": "API - Login - Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        448,
+        112
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "84722100-8503-4a36-8e55-c4d01038a627",
+      "name": "API - Login - Read Customers1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -272,
+        16
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst req = $('API - Login - Webhook').first().json;\nconst rawBody = req.body || {};\nlet body = rawBody;\n\nif (typeof rawBody === 'string') {\n  try {\n    body = JSON.parse(rawBody);\n  } catch (error) {\n    body = {};\n  }\n}\n\nconst email = String(body.email || '').trim().toLowerCase();\nconst password = String(body.password || '');\nconst rows = $input.all()\n  .map(item => item.json)\n  .filter(row => Object.keys(row || {}).length > 0);\n\nif (!email || !password) {\n  return [{ json: {\n    ok: false,\n    httpStatus: 400,\n    error: 'missing_credentials',\n    message: 'Email and password are required.'\n  }}];\n}\n\nconst customer = rows.find(row =>\n  String(row.Email || '').trim().toLowerCase() === email\n);\n\nif (!customer || String(customer.Status || '').trim().toUpperCase() !== 'ACTIVE') {\n  return [{ json: {\n    ok: false,\n    httpStatus: 401,\n    error: 'invalid_credentials',\n    message: 'Invalid email or password.'\n  }}];\n}\n\n// Verify the exact PBKDF2 format created by Register.\n// Register passes passwordSalt as a normal string, so Login must do the same.\nconst stored = String(customer['Password Hash'] || '');\nconst parts = stored.split('$');\n\nif (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') {\n  return [{ json: {\n    ok: false,\n    httpStatus: 401,\n    error: 'invalid_credentials',\n    message: 'Invalid email or password.'\n  }}];\n}\n\nconst iterations = Number(parts[1]);\nif (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) {\n  return [{ json: {\n    ok: false,\n    httpStatus: 401,\n    error: 'invalid_credentials',\n    message: 'Invalid email or password.'\n  }}];\n}\n\ntry {\n  const salt = parts[2];\n  const expected = Buffer.from(parts[3], 'base64url');\n  const actual = crypto.pbkdf2Sync(password, salt, iterations, expected.length, 'sha256');\n\n  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {\n    return [{ json: {\n      ok: false,\n      httpStatus: 401,\n      error: 'invalid_credentials',\n      message: 'Invalid email or password.'\n    }}];\n  }\n} catch (error) {\n  return [{ json: {\n    ok: false,\n    httpStatus: 401,\n    error: 'invalid_credentials',\n    message: 'Invalid email or password.'\n  }}];\n}\n\n// Issue a fresh token only after successful password verification.\n// Add Product authenticates by SHA-256(token) against Customers_Data['Token Hash'].\nconst token = crypto.randomBytes(32).toString('base64url');\nconst tokenHash = crypto.createHash('sha256').update(token).digest('hex');\nconst customerId = String(customer['Customer ID'] || '').trim();\n\nif (!customerId) {\n  return [{ json: {\n    ok: false,\n    httpStatus: 500,\n    error: 'customer_record_invalid',\n    message: 'Customer record is missing its Customer ID.'\n  }}];\n}\n\nreturn [{ json: {\n  ok: true,\n  httpStatus: 200,\n  token,\n  tokenHash,\n  customerId,\n  customer: {\n    id: customerId,\n    name: String(customer.Name || ''),\n    email: String(customer.Email || ''),\n    spreadsheetId: String(customer['Spreadsheet ID'] || '')\n  },\n  message: 'Login successful.'\n}}];"
+      },
+      "id": "ba542183-b66c-4e4a-aaf7-0d14f0d06e66",
+      "name": "API - Login - Verify Credentials1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pdt/login",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "c9166379-a834-4372-a03d-7517dccecb88",
+      "name": "API - Login - Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -496,
+        16
+      ],
+      "webhookId": "7bb7c16f-f0fb-4ccc-a255-c44358a4011f"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "API - Login - Credentials Valid?": {
+      "main": [
+        [
+          {
+            "node": "API - Login - Update Token Hash",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Login - Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Login - Update Token Hash": {
+      "main": [
+        [
+          {
+            "node": "API - Login - Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Login - Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Login - Read Customers1": {
+      "main": [
+        [
+          {
+            "node": "API - Login - Verify Credentials1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Login - Verify Credentials1": {
+      "main": [
+        [
+          {
+            "node": "API - Login - Credentials Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Login - Webhook": {
+      "main": [
+        [
+          {
+            "node": "API - Login - Read Customers1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aeaf1352-28ca-4c6e-807a-e86c2533683b",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "XvErgztxkvoCU5AV",
+  "tags": []
+}

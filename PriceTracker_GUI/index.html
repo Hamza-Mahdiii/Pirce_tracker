@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <meta content="#f7f9fc" name="theme-color"/>
+  <title>
+   Price Drop Tracker | لوحة التحكم
+  </title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/products.css">
+  <link rel="stylesheet" href="css/table-fixes.css">
+ 
+  
+</head>
+ <body>
+  <div class="auth-wrap" hidden="" id="authView">
+   <aside class="auth-side">
+    <div class="auth-brand">
+     <span class="brandmark">
+      &nearrow;
+     </span>
+     Price Drop Tracker
+    </div>
+    <h1>
+     اشتري بذكاء.
+     <br/>
+     تابع السعر في الوقت المناسب.
+    </h1>
+    <p>
+     تابع أسعار منتجاتك في مكان واحد، واعرف التغيّرات وتاريخ الأسعار وحدد السعر اللي يناسب ميزانيتك.
+    </p>
+    <div class="auth-art">
+     <div style="display:flex;justify-content:space-between;color:#758198;font-size:12px">
+      <span>
+       ملخص متابعة الأسعار
+      </span>
+      <span style="color:#07966b">
+       ● مباشر
+      </span>
+     </div>
+     <div style="font:700 28px 'IBM Plex Mono';margin:13px 0;color:#172033">
+      EGP
+      <span style="color:#07966b">
+       &darr;
+      </span>
+     </div>
+     <svg aria-hidden="true" viewbox="0 0 420 110" width="100%">
+      <path d="M0 83 C35 73 50 25 88 42 S145 76 180 52 S235 65 270 28 S340 57 420 12" fill="none" stroke="#3569e8" stroke-linecap="round" stroke-width="3">
+      </path>
+      <path d="M0 83 C35 73 50 25 88 42 S145 76 180 52 S235 65 270 28 S340 57 420 12 L420 110 L0 110Z" fill="#3569e8" opacity=".07">
+      </path>
+     </svg>
+     <small style="color:#758198">
+      تصميم توضيحي &mdash; بيانات حسابك تظهر بعد تسجيل الدخول
+     </small>
+    </div>
+   </aside>
+   <main class="auth-main">
+    <div class="auth-box">
+     <div class="auth-brand">
+      <span class="brandmark">
+       &nearrow;
+      </span>
+      Price Drop Tracker
+     </div>
+     <div class="auth-tabs">
+      <button class="active" id="tabLogin" type="button">
+       تسجيل الدخول
+      </button>
+      <button id="tabRegister" type="button">
+       إنشاء حساب
+      </button>
+     </div>
+     <section id="loginForm">
+      <h2>
+       أهلاً بعودتك
+      </h2>
+      <p class="sub">
+       سجّل دخولك لمتابعة منتجاتك وأسعارها.
+      </p>
+      <form id="fLogin">
+       <div class="field">
+        <label>
+         البريد الإلكتروني
+        </label>
+        <input autocomplete="email" name="email" required="" type="email"/>
+       </div>
+       <div class="field">
+        <label>
+         كلمة المرور
+        </label>
+        <input autocomplete="current-password" name="password" required="" type="password"/>
+       </div>
+       <button class="btn primary" type="submit">
+        تسجيل الدخول
+       </button>
+      </form>
+     </section>
+     <section hidden="" id="registerForm">
+      <h2>
+       أنشئ حسابك
+      </h2>
+      <p class="sub">
+       ابدأ متابعة منتجاتك في خطوات بسيطة.
+      </p>
+      <form id="fRegister">
+       <div class="field">
+        <label>
+         الاسم الكامل
+        </label>
+        <input autocomplete="name" name="name" required=""/>
+       </div>
+       <div class="field">
+        <label>
+         البريد الإلكتروني
+        </label>
+        <input autocomplete="email" name="email" required="" type="email"/>
+       </div>
+       <div class="field">
+        <label>
+         رقم الهاتف
+        </label>
+        <input autocomplete="tel" name="phone" required="" type="tel"/>
+       </div>
+       <div class="field">
+        <label>
+         كلمة المرور
+        </label>
+        <input autocomplete="new-password" minlength="8" name="password" required="" type="password"/>
+        <span class="hint">
+         8 أحرف على الأقل.
+        </span>
+       </div>
+       <div class="field">
+        <label>
+         قناة الإشعارات المفضلة
+        </label>
+        <select name="channel">
+         <option value="email">
+          Gmail
+         </option>
+         <option value="telegram">
+          Telegram
+         </option>
+         <option value="both">
+          Gmail + Telegram
+         </option>
+         <option value="none">
+          بدون إشعارات
+         </option>
+        </select>
+       </div>
+       <label style="display:flex;gap:8px;align-items:center;font-size:11px;color:#65728a">
+        <input name="consent" required="" style="width:auto" type="checkbox"/>
+        أوافق على حفظ بياناتي لتشغيل خدمة متابعة الأسعار.
+       </label>
+       <button class="btn primary" type="submit">
+        إنشاء الحساب
+       </button>
+      </form>
+     </section>
+     <div class="notice" hidden="" id="authMsg">
+     </div>
+    </div>
+   </main>
+  </div>
+  <div class="shell" hidden="" id="appView">
+   <aside class="sidebar">
+    <a class="brand" href="#dashboard">
+     <span class="brandmark">
+      &nearrow;
+     </span>
+     <span>
+      Price Tracker
+     </span>
+    </a>
+    <div class="navlabel">
+     القائمة الرئيسية
+    </div>
+    <nav class="nav">
+     <button class="active" data-page="dashboard">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+       <rect height="8" rx="2" width="8" x="3" y="3">
+       </rect>
+       <rect height="5" rx="2" width="8" x="13" y="3">
+       </rect>
+       <rect height="11" rx="2" width="8" x="13" y="10">
+       </rect>
+       <rect height="8" rx="2" width="8" x="3" y="13">
+       </rect>
+      </svg>
+      <span>
+       لوحة التحكم
+      </span>
+     </button>
+     <button data-page="products">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+       <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z">
+       </path>
+       <path d="m4.5 7.7 7.5 4.4 7.5-4.4M12 12v9">
+       </path>
+      </svg>
+      <span>
+       منتجاتي
+      </span>
+     </button>
+     <button data-page="add">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+       <circle cx="12" cy="12" r="9">
+       </circle>
+       <path d="M12 8v8M8 12h8">
+       </path>
+      </svg>
+      <span>
+       إضافة منتج
+      </span>
+     </button>
+     <button data-page="assistant">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+       <path d="M12 3a8 8 0 0 0-8 8v3a3 3 0 0 0 3 3h1v-6H7a5 5 0 0 1 10 0h-1v6h1a3 3 0 0 0 3-3v-3a8 8 0 0 0-8-8Z">
+       </path>
+       <path d="M9 20h6">
+       </path>
+      </svg>
+      <span>
+       AI Assistant
+      </span>
+     </button>
+    </nav>
+    <div class="navlabel" style="margin-top:18px">
+     الحساب
+    </div>
+    <nav class="nav">
+     <button data-page="settings">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+       <circle cx="12" cy="12" r="3">
+       </circle>
+       <path d="m19.4 15 .1.1 1.1 1.9-2 3.4-2.2-.5a8 8 0 0 1-1.6.9l-.7 2.2h-4l-.7-2.2a8 8 0 0 1-1.6-.9l-2.2.5-2-3.4 1.1-1.9a8 8 0 0 1 0-1.9l-1.1-1.9 2-3.4 2.2.5a8 8 0 0 1 1.6-.9L10.1 5h4l.7 2.2a8 8 0 0 1 1.6.9l2.2-.5 2 3.4-1.1 1.9a8 8 0 0 1-.1 2.1Z" transform="translate(0 -2)">
+       </path>
+      </svg>
+      <span>
+       الإعدادات
+      </span>
+     </button>
+    </nav>
+    <div class="sidebar-bottom">
+     <div class="profile">
+      <div class="avatar" id="avatar">
+       U
+      </div>
+      <div>
+       <b id="sideName" style="font-size:12px">
+        حسابي
+       </b>
+       <small id="sideEmail">
+        &mdash;
+       </small>
+      </div>
+     </div>
+     <button class="logout" id="logout">
+      <span>
+       &rarrhk; تسجيل الخروج
+      </span>
+      <b>
+       &rarrhk;
+      </b>
+     </button>
+    </div>
+   </aside>
+   <div class="main">
+    <header class="topbar">
+     <div class="crumb" id="crumb">
+      لوحة التحكم / نظرة عامة
+     </div>
+     <div class="top-actions">
+      <span class="crumb">
+       <i class="status-dot">
+       </i>
+       نظام متابعة الأسعار
+      </span>
+      <button class="iconbtn" id="refreshBtn" title="تحديث البيانات">
+       <svg fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+        <path d="M20 7v5h-5M4 17v-5h5">
+        </path>
+        <path d="M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2">
+        </path>
+       </svg>
+      </button>
+     </div>
+    </header>
+    <main class="content">
+     <section data-view="dashboard">
+      <div class="pagehead">
+       <div>
+        <h1 id="welcome">
+         صباح الخير 👋
+        </h1>
+        <p class="sub">
+         إليك ملخص حركة أسعار المنتجات التي تتابعها.
+        </p>
+       </div>
+       <button class="btn primary" data-go="add">
+        ＋ إضافة منتج جديد
+       </button>
+      </div>
+      <div class="grid metrics">
+       <div class="card metric">
+        <div class="metric-top">
+         <span>
+          إجمالي المنتجات
+         </span>
+         <span class="metric-icon">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+           <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z">
+           </path>
+          </svg>
+         </span>
+        </div>
+        <strong id="mTotal">
+         &mdash;
+        </strong>
+        <div class="metric-foot">
+         كل المنتجات في قائمة المراقبة
+        </div>
+       </div>
+       <div class="card metric">
+        <div class="metric-top">
+         <span>
+          منتجات نشطة
+         </span>
+         <span class="metric-icon green">
+          &checkmark;
+         </span>
+        </div>
+        <strong id="mActive">
+         &mdash;
+        </strong>
+        <div class="metric-foot">
+         تتم متابعة أسعارها
+        </div>
+       </div>
+       <div class="card metric">
+        <div class="metric-top">
+         <span>
+          انخفاضات سعرية
+         </span>
+         <span class="metric-icon red">
+          &darr;
+         </span>
+        </div>
+        <strong id="mDrops">
+         &mdash;
+        </strong>
+        <div class="metric-foot">
+         انخفضت مقارنة بالفحص السابق
+        </div>
+       </div>
+       <div class="card metric">
+        <div class="metric-top">
+         <span>
+          وصلت للسعر المستهدف
+         </span>
+         <span class="metric-icon amber">
+          ◎
+         </span>
+        </div>
+        <strong id="mTargets">
+         &mdash;
+        </strong>
+        <div class="metric-foot">
+         يمكنك مراجعتها في المنتجات
+        </div>
+       </div>
+      </div>
+      <div class="grid two-col">
+       <div class="card panel">
+        <div class="panel-head">
+         <h2>
+          آخر المنتجات
+         </h2>
+         <button class="linkbtn" data-go="products">
+          عرض كل المنتجات &larr;
+         </button>
+        </div>
+        <div class="table-scroll">
+         <table class="product-table"><colgroup><col class="col-product"><col class="col-current"><col class="col-target"><col class="col-change"><col class="col-status"><col class="col-actions"></colgroup>
+          <thead>
+           <tr>
+            <th>
+             المنتج
+            </th>
+            <th>
+             السعر الحالي
+            </th>
+            <th>
+             السعر المستهدف
+            </th>
+            <th>
+             التغيّر
+            </th>
+            <th>
+             الحالة
+            </th>
+            <th>
+             إدارة
+            </th>
+           </tr>
+          </thead>
+          <tbody id="recentRows">
+          </tbody>
+         </table>
+        </div>
+        <div class="empty" hidden="" id="recentEmpty">
+         <strong>
+          لسه مفيش منتجات
+         </strong>
+         أضف أول منتج عشان تبدأ متابعة الأسعار.
+        </div>
+       </div>
+       <div class="grid">
+        <div class="card panel">
+         <div class="panel-head">
+          <h2>
+           ملخص المتابعة
+          </h2>
+          <span class="pill green">
+           حسابك
+          </span>
+         </div>
+         <div class="insight">
+          <div class="insight-title">
+           ✦ نظرة سريعة
+          </div>
+          <p id="summaryText">
+           يتم تحميل بيانات منتجاتك...
+          </p>
+         </div>
+         <div class="quick-list" style="margin-top:17px">
+          <div class="quick">
+           <span class="quick-ico">
+            ◷
+           </span>
+           <div>
+            <b>
+             الفحص التلقائي
+            </b>
+            <small>
+             3 مرات يوميًا حسب الجدول المحدد
+            </small>
+           </div>
+          </div>
+          <div class="quick">
+           <span class="quick-ico">
+            ⌁
+           </span>
+           <div>
+            <b>
+             مصادر المتابعة
+            </b>
+            <small>
+             Amazon.eg و Jumia.com.eg
+            </small>
+           </div>
+          </div>
+          <div class="quick">
+           <span class="quick-ico">
+            ✦
+           </span>
+           <div>
+            <b>
+             المساعد الذكي
+            </b>
+            <small>
+             اسأل عن أسعارك واتجاهاتها
+            </small>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="card panel chart-card">
+       <div class="chart-head">
+        <div>
+         <h2 style="font-size:16px;margin:0">
+          حركة سعر المنتج
+         </h2>
+         <p class="sub">
+          اختر منتجًا لعرض سجل أسعاره.
+         </p>
+        </div>
+        <select id="chartProduct">
+         <option value="">
+          اختر المنتج
+         </option>
+        </select>
+       </div>
+       <div class="chart-empty" id="chartArea">
+        لا توجد بيانات سعرية معروضة بعد.
+       </div>
+       <div id="historyDetails" class="history-details" aria-live="polite"></div>
+      </div>
+     </section>
+     <section data-view="products" hidden="">
+      <div class="pagehead">
+       <div>
+        <h1>
+         منتجاتي
+        </h1>
+        <p class="sub">
+         تحكم في المنتجات التي تتابع أسعارها.
+        </p>
+       </div>
+       <button class="btn primary" data-go="add">
+        ＋ إضافة منتج
+       </button>
+      </div>
+      <div class="card panel">
+       <div class="panel-head">
+        <h2>
+         قائمة المراقبة
+        </h2>
+        <span class="pill gray" id="productCount">
+         0 منتج
+        </span>
+       </div>
+       <div class="table-scroll">
+        <table class="product-table"><colgroup><col class="col-product"><col class="col-current"><col class="col-target"><col class="col-change"><col class="col-status"><col class="col-actions"></colgroup>
+         <thead>
+          <tr>
+           <th>
+            المنتج
+           </th>
+           <th>
+            السعر الحالي
+           </th>
+           <th>
+            السعر المستهدف
+           </th>
+           <th>
+            التغيّر
+           </th>
+           <th>
+            الحالة
+           </th>
+           <th>
+            الإجراءات
+           </th>
+          </tr>
+         </thead>
+         <tbody id="allRows">
+         </tbody>
+        </table>
+       </div>
+       <div class="empty" hidden="" id="allEmpty">
+        <strong>
+         قائمة المراقبة فارغة
+        </strong>
+        ابدأ بإضافة منتج تريد متابعة سعره.
+       </div>
+      </div>
+     </section>
+     <section data-view="add" hidden="">
+      <div class="pagehead">
+       <div>
+        <h1>
+         إضافة منتج
+        </h1>
+        <p class="sub">
+         أضف رابط المنتج وحدد السعر الذي تتمنى الوصول إليه.
+        </p>
+       </div>
+      </div>
+      <div class="card form-card">
+       <form id="fAdd">
+        <div class="form-grid">
+         <div class="field full">
+          <label>
+           اسم المنتج
+          </label>
+          <input maxlength="180" name="name" placeholder="مثال: Samsung Galaxy A55" required=""/>
+         </div>
+         <div class="field full">
+          <label>
+           رابط صفحة المنتج
+          </label>
+          <input dir="ltr" name="url" placeholder="https://www.amazon.eg/..." required="" type="url"/>
+          <span class="hint">
+           المواقع المدعومة حاليًا: Amazon.eg و Jumia.com.eg
+          </span>
+         </div>
+         <div class="field">
+          <label>
+           السعر المستهدف (EGP)
+          </label>
+          <input min="0" name="target" placeholder="اختياري" step="any" type="number"/>
+         </div>
+         <div class="field">
+          <label>
+           العملة
+          </label>
+          <select name="currency">
+           <option value="EGP">
+            EGP &ndash; جنيه مصري
+           </option>
+           <option value="USD">
+            USD &ndash; دولار أمريكي
+           </option>
+           <option value="SAR">
+            SAR &ndash; ريال سعودي
+           </option>
+           <option value="AED">
+            AED &ndash; درهم إماراتي
+           </option>
+          </select>
+         </div>
+        </div>
+        <div class="form-actions">
+         <button class="btn primary" type="submit">
+          حفظ المنتج
+         </button>
+         <button class="btn" data-go="products" type="button">
+          إلغاء
+         </button>
+        </div>
+       </form>
+       <div class="notice" hidden="" id="addMsg">
+       </div>
+      </div>
+     </section>
+     <section data-view="assistant" hidden="">
+      <div class="pagehead">
+       <div>
+        <h1>
+         AI Assistant
+        </h1>
+        <p class="sub">
+         اسأل عن منتجاتك، حركة الأسعار، وأفضل فرص الشراء بناءً على بياناتك.
+        </p>
+       </div>
+      </div>
+      <div class="ai-layout">
+       <div class="card chat">
+        <div class="chat-head">
+         <div class="bot-avatar">
+          ✦
+         </div>
+         <div>
+          <b>
+           Price Tracker Assistant
+          </b>
+          <small>
+           مساعدك لتحليل بيانات الأسعار
+          </small>
+         </div>
+        </div>
+        <div class="messages" id="messages">
+         <div class="bubble bot">
+          أهلًا بيك! 👋
+          <br/>
+          أقدر أساعدك تفهم حركة أسعار المنتجات اللي بتتابعها، وتقارن الأسعار، وتراجع المنتجات اللي وصلت للسعر المستهدف.
+          <br/>
+          <br/>
+          اسألني عن أي منتج في حسابك.
+         </div>
+        </div>
+        <form class="chat-compose" id="fAsk">
+         <input autocomplete="off" id="question" placeholder="اكتب سؤالك عن أسعار منتجاتك..." required=""/>
+         <button class="btn primary" type="submit">
+          إرسال &uarr;
+         </button>
+        </form>
+       </div>
+       <div class="card panel">
+        <div class="panel-head">
+         <h2>
+          أسئلة مقترحة
+         </h2>
+        </div>
+        <div class="suggestions">
+         <button>
+          إيه أكتر منتج سعره نزل؟
+         </button>
+         <button>
+          إيه المنتجات اللي وصلت للسعر المستهدف؟
+         </button>
+         <button>
+          قارن أسعار منتجاتي خلال آخر شهر.
+         </button>
+         <button>
+          اعمل ملخص لحالة المنتجات.
+         </button>
+         <button>
+          هل سعر المنتج ده مستقر؟
+         </button>
+         <button>
+          إيه أكبر انخفاض حصل عندي؟
+         </button>
+        </div>
+        <p class="hint" style="margin-top:17px">
+         المساعد للاستفسارات والتحليل فقط. لإضافة أو تعديل أو حذف المنتجات استخدم أدوات إدارة المنتجات.
+        </p>
+       </div>
+      </div>
+      <div class="notice" hidden="" id="aiMsg">
+      </div>
+     </section>
+     <section data-view="settings" hidden="">
+      <div class="pagehead">
+       <div>
+        <h1>
+         الإعدادات
+        </h1>
+        <p class="sub">
+         معلومات حسابك وتفضيلات الإشعارات.
+        </p>
+       </div>
+      </div>
+      <div class="card form-card">
+       <h2 style="font-size:16px;margin:0 0 16px">
+        بيانات الحساب
+       </h2>
+       <div class="form-grid">
+        <div class="field">
+         <label>
+          الاسم
+         </label>
+         <input id="setName" readonly=""/>
+        </div>
+        <div class="field">
+         <label>
+          البريد الإلكتروني
+         </label>
+         <input id="setEmail" readonly=""/>
+        </div>
+        <div class="field">
+         <label>
+          قناة الإشعارات
+         </label>
+         <select id="setChannel">
+          <option value="email">
+           Gmail فقط
+          </option>
+          <option value="telegram">
+           Telegram فقط
+          </option>
+          <option value="both">
+           Gmail + Telegram
+          </option>
+          <option value="none">
+           تعطيل الإشعارات
+          </option>
+         </select>
+        </div>
+       </div>
+       <div class="form-actions">
+        <button class="btn primary" id="saveSettings" type="button">
+         حفظ الإعدادات
+        </button>
+       </div>
+       <div class="notice" hidden="" id="settingsMsg">
+       </div>
+       <p class="hint">
+        تغيير قناة الإشعارات يتطلب تفعيل Webhook إعدادات العميل في n8n.
+       </p>
+      </div>
+     </section>
+    </main>
+   </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/assistant.js"></script>
+  <script src="js/settings.js"></script>

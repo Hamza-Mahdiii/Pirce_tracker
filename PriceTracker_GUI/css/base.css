@@ -1,0 +1,360 @@
+
+   
+:root {
+  color-scheme:light;
+  --bg:#f6f8fc;
+  --surface:#fff;
+  --soft:#f8fafc;
+  --ink:#172033;
+  --muted:#758198;
+  --line:#e7ebf2;
+  --blue:#3569e8;
+  --blue2:#2456cf;
+  --blue-soft:#edf3ff;
+  --green:#07966b;
+  --green-soft:#e9f8f1;
+  --red:#df5360;
+  --red-soft:#fff0f1;
+  --amber:#b7791f;
+  --amber-soft:#fff7e8;
+  --nav:#fff;
+  --shadow:0 8px 28px rgba(27,45,83,.055);
+  --radius:16px
+}
+* {
+  box-sizing:border-box
+}
+[hidden] {
+  display:none!important
+}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:400 15px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif
+}
+button,input,select {
+  font:inherit
+}
+button {
+  cursor:pointer
+}
+a {
+  color:inherit;
+  text-decoration:none
+}
+.num {
+  font-family:"IBM Plex Mono",monospace;
+  font-variant-numeric:tabular-nums;
+  direction:ltr;
+  display:inline-block
+}
+.shell {
+  min-height:100vh
+}
+.sidebar {
+  position:fixed;
+  inset:0 0 0 auto;
+  width:254px;
+  background:var(--nav);
+  border-left:1px solid var(--line);
+  padding:25px 17px;
+  display:flex;
+  flex-direction:column;
+  z-index:10
+}
+.brand {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:0 9px 27px;
+  font-weight:700;
+  font-size:18px
+}
+.brandmark {
+  width:39px;
+  height:39px;
+  border-radius:12px;
+  background:linear-gradient(145deg,#4c7df0,#2856ce);
+  display:grid;
+  place-items:center;
+  color:#fff;
+  box-shadow:0 6px 15px #3569e833
+}
+.brandmark svg {
+  width:22px;
+  height:22px
+}
+.navlabel {
+  font-size:11px;
+  color:#9aa5b8;
+  font-weight:700;
+  padding:9px 12px 7px
+}
+.nav {
+  display:grid;
+  gap:5px
+}
+.nav button {
+  border:0;
+  background:transparent;
+  color:#68758b;
+  text-align:right;
+  padding:11px 13px;
+  border-radius:11px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-weight:600;
+  transition:.18s
+}
+.nav button:hover {
+  background:#f4f7fc;
+  color:var(--ink)
+}
+.nav button.active {
+  background:var(--blue-soft);
+  color:var(--blue)
+}
+.nav svg {
+  width:19px;
+  height:19px;
+  flex:none
+}
+.sidebar-bottom {
+  margin-top:auto;
+  border-top:1px solid var(--line);
+  padding-top:16px
+}
+.profile {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px
+}
+.avatar {
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  background:#eaf0ff;
+  color:var(--blue);
+  display:grid;
+  place-items:center;
+  font-weight:700
+}
+.profile small {
+  display:block;
+  color:var(--muted);
+  font-size:11px
+}
+.logout {
+  width:100%;
+  margin-top:8px;
+  border:0;
+  background:transparent;
+  color:#7b879b;
+  text-align:right;
+  padding:9px 12px;
+  border-radius:9px
+}
+.logout:hover {
+  background:var(--red-soft);
+  color:var(--red)
+}
+.main {
+  margin-right:254px;
+  min-height:100vh
+}
+.topbar {
+  height:76px;
+  background:#ffffffd9;
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 34px;
+  position:sticky;
+  top:0;
+  z-index:5
+}
+.crumb {
+  color:var(--muted);
+  font-size:13px
+}
+.top-actions {
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+.iconbtn {
+  width:39px;
+  height:39px;
+  border:1px solid var(--line);
+  background:#fff;
+  border-radius:11px;
+  color:#65738a;
+  display:grid;
+  place-items:center
+}
+.iconbtn svg {
+  width:18px;
+  height:18px
+}
+.status-dot {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#14b87a;
+  display:inline-block;
+  margin-left:7px
+}
+.content {
+  max-width:1440px;
+  margin:auto;
+  padding:30px 34px 60px
+}
+.pagehead {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:18px;
+  margin-bottom:25px
+}
+.pagehead h1 {
+  font-size:25px;
+  line-height:1.35;
+  margin:0 0 5px
+}
+.sub {
+  color:var(--muted);
+  font-size:13px;
+  margin:0
+}
+.btn {
+  border:1px solid var(--line);
+  background:#fff;
+  color:var(--ink);
+  border-radius:10px;
+  padding:10px 15px;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  transition:.18s
+}
+.btn:hover {
+  border-color:#b9c9ec;
+  transform:translateY(-1px)
+}
+.btn.primary {
+  background:var(--blue);
+  border-color:var(--blue);
+  color:white;
+  box-shadow:0 5px 13px #3569e82b
+}
+.btn.primary:hover {
+  background:var(--blue2)
+}
+.btn.danger {
+  color:var(--red);
+  background:#fff;
+  border-color:#f4d5d8
+}
+.btn.small {
+  padding:7px 10px;
+  font-size:12px;
+  border-radius:8px
+}
+.btn svg {
+  width:16px;
+  height:16px
+}
+.grid {
+  display:grid;
+  gap:16px
+}
+.metrics {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  margin-bottom:18px
+}
+.card {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow)
+}
+.metric {
+  padding:19px 20px;
+  min-height:126px
+}
+.metric-top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  color:var(--muted);
+  font-size:13px
+}
+.metric-icon {
+  width:37px;
+  height:37px;
+  border-radius:11px;
+  display:grid;
+  place-items:center;
+  background:var(--blue-soft);
+  color:var(--blue)
+}
+.metric-icon.green {
+  background:var(--green-soft);
+  color:var(--green)
+}
+.metric-icon.red {
+  background:var(--red-soft);
+  color:var(--red)
+}
+.metric-icon.amber {
+  background:var(--amber-soft);
+  color:var(--amber)
+}
+.metric-icon svg {
+  width:19px;
+  height:19px
+}
+.metric strong {
+  display:block;
+  font:700 27px/1.4 "IBM Plex Mono",monospace;
+  margin-top:9px;
+  direction:ltr;
+  text-align:right
+}
+.metric-foot {
+  font-size:11px;
+  color:var(--muted);
+  margin-top:2px
+}
+.two-col {
+  grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);
+  align-items:start
+}
+.panel {
+  padding:20px
+}
+.panel-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:17px
+}
+.panel-head h2 {
+  font-size:16px;
+  margin:0
+}
+.linkbtn {
+  border:0;
+  background:transparent;
+  color:var(--blue);
+  font-weight:600;
+  font-size:12px
+}

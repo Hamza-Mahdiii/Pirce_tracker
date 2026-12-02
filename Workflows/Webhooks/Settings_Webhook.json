@@ -1,0 +1,295 @@
+{
+  "name": "Settings_Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pdt/settings",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "62abe4d7-380d-4ec1-a1f2-3bd8a85fdab2",
+      "name": "API - Settings - Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        16
+      ],
+      "webhookId": "d5e48ffd-a458-4806-8cd1-36f22c77c811"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers"
+        },
+        "options": {}
+      },
+      "id": "36eb69be-8018-41c9-8f7c-dcd627dce966",
+      "name": "API - Settings - Read Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -144,
+        16
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst req = $('API - Settings - Webhook').first().json;\nlet body = req.body || {};\nif (typeof body === 'string') { try { body = JSON.parse(body); } catch (error) { body = {}; } }\nconst token = String(body.token || '').trim();\nif (!token) return [{ json: { ok: false, httpStatus: 401, error: 'unauthorized', message: 'Token is required.' } }];\nconst hash = crypto.createHash('sha256').update(token).digest('hex');\nconst rows = $input.all().map(i => i.json).filter(r => Object.keys(r || {}).length > 0);\nconst customer = rows.find(r => String(r['Token Hash'] || '').trim() === hash && String(r.Status || '').trim().toUpperCase() === 'ACTIVE');\nif (!customer) return [{ json: { ok: false, httpStatus: 401, error: 'unauthorized', message: 'Invalid or expired session.' } }];\n\nconst channel = String(body.channel || '').trim().toLowerCase();\nconst chatId = String(body.chatId ?? '').trim();\nif (!['email', 'telegram'].includes(channel)) {\n  return [{ json: { ok: false, httpStatus: 400, error: 'validation_error', message: 'channel must be email or telegram.' } }];\n}\nif (channel === 'telegram' && !/^-?\\d{4,20}$/.test(chatId)) {\n  return [{ json: { ok: false, httpStatus: 400, error: 'validation_error', message: 'A numeric Telegram Chat ID is required.' } }];\n}\nreturn [{ json: {\n  ok: true,\n  customerId: String(customer['Customer ID'] || ''),\n  channel,\n  chatId: channel === 'telegram' ? chatId : String(customer['Chat ID'] || '')\n} }];\n"
+      },
+      "id": "81e2192d-7028-49df-b5be-80d57fb81e60",
+      "name": "API - Settings - Authenticate And Validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ffb857f0-03c2-49ad-879c-7fcdf8feed39",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ab11aab4-dc09-4369-8a6f-5167001cb499",
+      "name": "API - Settings - Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer ID": "={{ $json.customerId }}",
+            "Channel": "={{ $json.channel }}",
+            "Chat ID": "={{ $json.chatId }}"
+          },
+          "matchingColumns": [
+            "Customer ID"
+          ],
+          "schema": [
+            {
+              "id": "Customer ID",
+              "displayName": "Customer ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Chat ID",
+              "displayName": "Chat ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "64defcc1-6fa1-4741-8f11-ee1d43d9e79c",
+      "name": "API - Settings - Update Customer",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        -80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, message: 'Settings saved.', channel: $('API - Settings - Authenticate And Validate').first().json.channel, chatId: $('API - Settings - Authenticate And Validate').first().json.chatId } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "44351742-96fe-42f3-941f-c65210e3c9e9",
+      "name": "API - Settings - Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        736,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error && typeof $json.error === 'string' ? $json.error : 'settings_failed', message: $json.message || 'Settings could not be saved.' } }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus || 500 }}"
+        }
+      },
+      "id": "21118ab6-4f3d-48f3-a840-fcc390c0b6b0",
+      "name": "API - Settings - Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        736,
+        128
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "API - Settings - Webhook": {
+      "main": [
+        [
+          {
+            "node": "API - Settings - Read Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Settings - Read Customers": {
+      "main": [
+        [
+          {
+            "node": "API - Settings - Authenticate And Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Settings - Authenticate And Validate": {
+      "main": [
+        [
+          {
+            "node": "API - Settings - Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Settings - Valid?": {
+      "main": [
+        [
+          {
+            "node": "API - Settings - Update Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Settings - Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Settings - Update Customer": {
+      "main": [
+        [
+          {
+            "node": "API - Settings - Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Settings - Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "523decb4-91ff-438c-adc2-4b46879b456d",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "RCNdPmQhMquFl02m",
+  "tags": []
+}

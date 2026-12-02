@@ -1,0 +1,31 @@
+/* === Final products-table layout fix ===
+   Fixes: price digits wrapping char-by-char, action buttons stacking/overlapping,
+   product URL pushing columns. One authoritative block, scoped to .product-table. */
+.table-scroll { width:100%; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+.product-table { width:100%; min-width:980px; table-layout:fixed; border-collapse:separate; border-spacing:0; direction:rtl; }
+.product-table col.col-product { width:auto; }
+.product-table col.col-current { width:120px; }
+.product-table col.col-target { width:120px; }
+.product-table col.col-change { width:105px; }
+.product-table col.col-status { width:105px; }
+.product-table col.col-actions { width:265px; }
+.product-table th, .product-table td { box-sizing:border-box; padding:14px 12px; vertical-align:middle; overflow:hidden; }
+.product-table th { text-align:center; white-space:nowrap; }
+.product-table th:first-child, .product-table td:first-child { text-align:right; }
+.product-table td { text-align:center; min-width:0; }
+/* Product cell: name and URL truncate with ellipsis, never push other columns */
+.product-table .product-name { display:block; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; unicode-bidi:plaintext; font-weight:700; line-height:1.5; }
+.product-table .product-url { display:block; max-width:100%; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:ltr; unicode-bidi:isolate; text-align:left; font-size:10px; color:#9aa4b4; }
+/* Prices: always LTR digit order, never wrap */
+.product-table td.num, .product-table td.price-cell { display:table-cell; direction:ltr; unicode-bidi:isolate; text-align:center; white-space:nowrap; }
+.product-table .price-value { display:inline-block; white-space:nowrap; word-break:keep-all; overflow-wrap:normal; font-variant-numeric:tabular-nums; }
+.product-table .pill { white-space:nowrap; }
+/* Action buttons: one fixed row, no wrapping or stacking */
+.product-table .actions { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; justify-content:center; width:100%; white-space:nowrap; }
+.product-table .action { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; width:auto; min-width:0; height:34px; padding:0 10px; font-size:11px; font-weight:600; white-space:nowrap; }
+.product-table .action span { white-space:nowrap; }
+@media(max-width:1200px) { .product-table { min-width:980px; } }
+@media(max-width:760px) {
+  .product-table { min-width:980px; }
+  .product-table th, .product-table td { padding:11px 10px; }
+}

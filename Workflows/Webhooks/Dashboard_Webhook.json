@@ -1,0 +1,309 @@
+{
+  "name": "Dashboard_Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "pdt/dashboard",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "fc4268ac-6565-4e9d-829e-69d8e6090b4d",
+      "name": "API - Dashboard - Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        16
+      ],
+      "webhookId": "eba1222d-69f1-45f1-ada4-9846bec21da0"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Customers",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "4b723ac4-5cdf-4424-b7cd-6d29a9e3fae3",
+      "name": "API - Dashboard - Read Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -160,
+        16
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst req = $('API - Dashboard - Webhook').first().json;\nconst rows = $input.all()\n  .map(item => item.json)\n  .filter(row => Object.keys(row || {}).length > 0);\n\n// The GUI currently sends token as ?token=...; also accept Bearer auth\n// and a JSON body token for compatibility with other clients.\nconst query = req.query || {};\nconst bodyRaw = req.body || {};\nlet body = bodyRaw;\n\nif (typeof bodyRaw === 'string') {\n  try {\n    body = JSON.parse(bodyRaw);\n  } catch (error) {\n    body = {};\n  }\n}\n\nconst headers = req.headers || {};\nconst authorization = String(\n  headers.authorization || headers.Authorization || ''\n).trim();\n\nconst bearerToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || '';\nconst token = String(\n  query.token || body.token || bearerToken || ''\n).trim();\n\nif (!token) {\n  return [{\n    json: {\n      ok: false,\n      httpStatus: 401,\n      error: 'unauthorized',\n      message: 'A valid customer token is required.'\n    }\n  }];\n}\n\nconst tokenHash = crypto\n  .createHash('sha256')\n  .update(token)\n  .digest('hex');\n\nconst customer = rows.find(row =>\n  String(row['Token Hash'] || '').trim() === tokenHash &&\n  String(row.Status || '').trim().toUpperCase() === 'ACTIVE'\n);\n\nconst spreadsheetId = String(customer?.['Spreadsheet ID'] || '').trim();\n\nif (!customer || !spreadsheetId) {\n  return [{\n    json: {\n      ok: false,\n      httpStatus: 401,\n      error: 'unauthorized',\n      message: 'Invalid or inactive customer session.'\n    }\n  }];\n}\n\n// Only return customer-facing fields. Never expose spreadsheet IDs or token hashes.\nreturn [{\n  json: {\n    ok: true,\n    customer: {\n      id: String(customer['Customer ID'] || ''),\n      name: String(customer.Name || ''),\n      email: String(customer.Email || ''),\n      channel: String(customer.Channel || 'email'),\n      chatId: String(customer['Chat ID'] || '')\n    },\n    spreadsheetId\n  }\n}];"
+      },
+      "id": "5da8057c-6f00-486c-ba16-bc66a4e54524",
+      "name": "API - Dashboard - Authenticate Customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d5ab6541-4811-4350-b888-37b4ca67d1ec",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7a862bc9-c124-41bb-887f-51cfe8181c50",
+      "name": "API - Dashboard - Is Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('API - Dashboard - Authenticate Customer').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0"
+        },
+        "options": {}
+      },
+      "id": "4ef502c4-6923-48d3-88e0-01d08929ff60",
+      "name": "API - Dashboard - Read Customer Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        -80
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('API - Dashboard - Authenticate Customer').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1759996950,
+          "mode": "list",
+          "cachedResultName": "Price History",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19ir3RRf-4kMsg6kAf_tx8YSsX-TYaDGachJiiuzo3VM/edit#gid=1759996950"
+        },
+        "options": {}
+      },
+      "id": "2d3a74b8-aaf2-4404-b59a-e5227c29fdec",
+      "name": "API - Dashboard - Read Customer Price History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        688,
+        -80
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const auth = $('API - Dashboard - Authenticate Customer').first().json;\n\nconst productRows = $('API - Dashboard - Read Customer Products').all()\n  .map(item => item.json)\n  .filter(row => Object.keys(row || {}).length > 0);\n\nconst historyRows = $input.all()\n  .map(item => item.json)\n  .filter(row => Object.keys(row || {}).length > 0);\n\nconst asBool = (value, defaultValue = false) => {\n  if (value === undefined || value === null || value === '') {\n    return defaultValue;\n  }\n\n  return ['true', '1', 'yes', 'active'].includes(\n    String(value).trim().toLowerCase()\n  );\n};\n\nconst asNumberOrNull = value => {\n  if (value === undefined || value === null || value === '') {\n    return null;\n  }\n\n  const number = Number(String(value).replace(/,/g, '').trim());\n  return Number.isFinite(number) ? number : null;\n};\n\nconst dateValue = value => {\n  if (value === undefined || value === null || value === '') {\n    return '';\n  }\n\n  if (typeof value === 'number' && value > 0) {\n    // Google Sheets serial dates are uncommon in this project, but support them.\n    const date = new Date(Date.UTC(1899, 11, 30) + value * 86400000);\n    return date.toISOString();\n  }\n\n  return String(value).trim();\n};\n\nconst getProductId = row =>\n  String(row['Product ID'] ?? row.productId ?? row.id ?? '').trim();\n\nconst getHistoryProductId = row =>\n  String(row['Product ID'] ?? row.productId ?? '').trim();\n\nconst getHistoryUrl = row =>\n  String(row.URL ?? row.url ?? '').trim();\n\nconst visibleProducts = productRows\n  .filter(row => getProductId(row))\n  .map(row => {\n    const productId = getProductId(row);\n    const url = String(row.URL ?? row.url ?? '').trim();\n\n    const matchingHistory = historyRows\n      .filter(historyRow => {\n        const historyProductId = getHistoryProductId(historyRow);\n\n        if (historyProductId) {\n          return historyProductId === productId;\n        }\n\n        // Legacy history rows without Product ID may be matched by URL.\n        return url && getHistoryUrl(historyRow) === url;\n      })\n      .map(historyRow => ({\n        date: dateValue(historyRow.Date ?? historyRow.date ?? historyRow['Checked At']),\n        price: asNumberOrNull(historyRow.Price ?? historyRow.price),\n        rawPrice: String(historyRow['Raw Price'] ?? historyRow.rawPrice ?? ''),\n        currency: String(historyRow.Currency ?? historyRow.currency ?? row.Currency ?? 'EGP'),\n        changePercent: asNumberOrNull(historyRow['Change %'] ?? historyRow.changePercent),\n        status: String(historyRow.Status ?? historyRow.status ?? ''),\n        stock: String(historyRow.Stock ?? historyRow.stock ?? 'Unknown'),\n        verdict: String(historyRow.Verdict ?? historyRow.verdict ?? ''),\n      }))\n      .filter(point => point.date)\n      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));\n\n    const validHistory = matchingHistory.filter(point => point.price !== null && point.price > 0);\n    const latest = validHistory.length ? validHistory[validHistory.length - 1] : null;\n    const latestCheck = matchingHistory.length ? matchingHistory[matchingHistory.length - 1] : null;\n\n    return {\n      productId,\n      name: String(row.Name ?? row.name ?? ''),\n      url,\n      target: asNumberOrNull(row['Target Price'] ?? row.target),\n      currency: String(row.Currency ?? row.currency ?? 'EGP'),\n      active: asBool(row.Active ?? row.active, true),\n      addedOn: String(row['Added On'] ?? row.addedOn ?? ''),\n      currentPrice: latest ? latest.price : null,\n      price: latest ? latest.price : null,\n      lastChecked: latestCheck ? latestCheck.date : null,\n      latestStatus: latestCheck ? latestCheck.status : '',\n      latestStock: latestCheck ? latestCheck.stock : 'Unknown',\n      latestVerdict: latestCheck ? latestCheck.verdict : '',\n      history: matchingHistory,\n    };\n  });\n\nreturn [{\n  json: {\n    ok: true,\n    customer: auth.customer,\n    products: visibleProducts,\n    stats: {\n      totalProducts: visibleProducts.length,\n      activeProducts: visibleProducts.filter(product => product.active).length,\n      productsWithPriceHistory: visibleProducts.filter(product => product.history.length > 0).length,\n    }\n  }\n}];"
+      },
+      "id": "e4a0f1b2-56c6-4b7f-8847-375871123d78",
+      "name": "API - Dashboard - Build Dashboard Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "4dc35876-1358-4ab8-b4c5-d73ef10e7c95",
+      "name": "API - Dashboard - Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1104,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'unauthorized', message: $json.message || 'Unauthorized.' } }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus || 401 }}"
+        }
+      },
+      "id": "9a61354a-38e3-4dc9-aa2e-a44b46465308",
+      "name": "API - Dashboard - Unauthorized Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        128
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "API - Dashboard - Webhook": {
+      "main": [
+        [
+          {
+            "node": "API - Dashboard - Read Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Dashboard - Read Customers": {
+      "main": [
+        [
+          {
+            "node": "API - Dashboard - Authenticate Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Dashboard - Authenticate Customer": {
+      "main": [
+        [
+          {
+            "node": "API - Dashboard - Is Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Dashboard - Is Authorized?": {
+      "main": [
+        [
+          {
+            "node": "API - Dashboard - Read Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Dashboard - Unauthorized Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Dashboard - Read Customer Products": {
+      "main": [
+        [
+          {
+            "node": "API - Dashboard - Read Customer Price History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Dashboard - Read Customer Price History": {
+      "main": [
+        [
+          {
+            "node": "API - Dashboard - Build Dashboard Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Dashboard - Build Dashboard Response": {
+      "main": [
+        [
+          {
+            "node": "API - Dashboard - Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ab29b8a4-012c-4d90-8203-41fafe90888f",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "vtaCOZcDJhbhSafU",
+  "tags": []
+}

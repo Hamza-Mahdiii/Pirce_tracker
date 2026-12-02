@@ -1,0 +1,419 @@
+{
+  "name": "Assistant_Weebhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pdt/assistant",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "575aac71-2543-462e-928b-c81a27daa4aa",
+      "name": "API - Assistant - Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        16
+      ],
+      "webhookId": "b7de133f-39a1-4343-b6e7-ecbf757642ec"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "28225967-8128-49fb-a9f5-e62aae6af67f",
+      "name": "API - Assistant - Read Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -144,
+        16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst req = $('API - Assistant - Webhook').first().json;\nlet b = req.body || {};\nif (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }\nconst token = String(b.token || '');\nconst question = String(b.question || '').trim();\nif (!token || !question) {\n  return [{ json: { ok: false, httpStatus: 400, error: 'missing_fields', message: 'Token and question are required.' } }];\n}\nconst hash = crypto.createHash('sha256').update(token).digest('hex');\nconst rows = $input.all().map(i => i.json).filter(r => Object.keys(r || {}).length > 0);\nconst customer = rows.find(r => String(r['Token Hash'] || '') === hash);\nif (!customer || String(customer.Status || '').trim().toUpperCase() !== 'ACTIVE') {\n  return [{ json: { ok: false, httpStatus: 401, error: 'unauthorized', message: 'Invalid or inactive token.' } }];\n}\nreturn [{ json: {\n  ok: true,\n  customerId: String(customer['Customer ID'] || ''),\n  customerName: String(customer['Name'] || ''),\n  spreadsheetId: String(customer['Spreadsheet ID'] || ''),\n  question\n} }];"
+      },
+      "id": "7a01459f-21de-4024-a98b-ae22af7d6763",
+      "name": "API - Assistant - Authenticate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.ok === true }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "eef00938-013a-4f8f-9fb1-66f624e82c60",
+      "name": "API - Assistant - Is Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        304,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'unauthorized', message: $json.message || 'Request could not be completed.' } }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus || 401 }}"
+        }
+      },
+      "id": "7aefedac-1afe-41c8-b5d0-8fc42feb0864",
+      "name": "API - Assistant - Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        528,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "options": {}
+      },
+      "id": "7bee0e76-3fc5-486c-ac25-f493fa05667b",
+      "name": "API - Assistant - Read Customer Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        528,
+        -80
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('API - Assistant - Authenticate').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1759996950,
+          "mode": "list",
+          "cachedResultName": "Price History"
+        },
+        "options": {}
+      },
+      "id": "486d3b2b-6a0c-42ef-8d08-881103bfda0e",
+      "name": "API - Assistant - Read Customer Price History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        752,
+        -80
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the system prompt for the AI Agent node.\n// The agent, its chat model and memory are separate nodes so the model\n// (OpenAI, Gemini, ...) can be swapped without touching this code.\nconst MAX_PRODUCTS = 50;\nconst MAX_HISTORY_PER_PRODUCT = 20;\n\nconst auth = $('API - Assistant - Authenticate').first().json;\nconst products = $('API - Assistant - Read Customer Products').all().map(i => i.json)\n  .filter(p => String(p['Product ID'] ?? p.productId ?? '').trim() !== '');\nconst history = $('API - Assistant - Read Customer Price History').all().map(i => i.json);\n\nconst byProduct = {};\nfor (const r of history) {\n  const id = String(r['Product ID'] ?? r.productId ?? '');\n  if (!id) continue;\n  (byProduct[id] = byProduct[id] || []).push({\n    date: String(r.Date ?? r.date ?? ''),\n    price: Number(r.Price ?? r.price ?? 0),\n    changePercent: r['Change %'] ?? r.changePercent ?? null,\n    stock: String(r.Stock ?? r.stock ?? ''),\n    verdict: String(r.Verdict ?? r.verdict ?? '')\n  });\n}\nfor (const id of Object.keys(byProduct)) {\n  byProduct[id].sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));\n}\n\nconst productSummaries = products.slice(0, MAX_PRODUCTS).map(p => {\n  const id = String(p['Product ID'] ?? p.productId ?? '');\n  const hist = (byProduct[id] || []).slice(-MAX_HISTORY_PER_PRODUCT);\n  return {\n    productId: id,\n    name: p['Name'] ?? p.name ?? '',\n    url: p['URL'] ?? p.url ?? '',\n    targetPrice: p['Target Price'] ?? p.target ?? null,\n    currency: String(p['Currency'] ?? p.currency ?? 'EGP'),\n    active: String(p['Active'] ?? p.active ?? ''),\n    history: hist\n  };\n});\n\nconst systemPrompt = [\n  'أنت مساعد ذكي لتحليل أسعار المنتجات داخل تطبيق Price Tracker.',\n  'قواعد صارمة لا تتجاوزها أبدًا:',\n  '1) أجب فقط من بيانات العميل المرسلة لك في هذه الرسالة. ممنوع تخترع أسعار أو تواريخ أو منتجات.',\n  '2) لو البيانات مش كفاية للإجابة، قول بوضوح \"مفيش بيانات كفاية\" واقترح إيه الناقص.',\n  '3) ممنوع تتكلم عن عملاء تانيين أو تفترض إن في بيانات غير اللي قدامك.',\n  '4) رفّض بأدب أي طلب مش متعلق بمتابعة الأسعار أو المنتجات.',\n  '5) أي نصيحة شراء وضّح إنها تقدير مبني على تاريخ السعر ومش ضمان.',\n  '6) أجب بالعربي المصري البسيط، مختصر ومنظم، واستخدم أرقام من البيانات.',\n  'بيانات العميل (منتجاته وتاريخ الأسعار) بصيغة JSON:',\n  JSON.stringify({ customer: auth.customerName, products: productSummaries })\n].join('\\n');\n\nreturn [{ json: {\n  customerId: auth.customerId,\n  question: auth.question,\n  systemPrompt\n} }];"
+      },
+      "id": "9d916639-c497-4197-b2e1-33a1e5de20d9",
+      "name": "API - Assistant - Build Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "let answer = String($json.output || '').trim();\nif (!answer) answer = 'مقدرتش أطلع إجابة من المساعد دلوقتي. جرب تاني.';\nreturn { json: { ok: true, answer } };"
+      },
+      "id": "a5b38aef-15a3-48a6-9262-a03b0fc8a706",
+      "name": "API - Assistant - Parse Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, answer: $json.answer } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b915a149-f8e8-4167-94ed-1d80c05be178",
+      "name": "API - Assistant - Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.question }}",
+        "options": {
+          "systemMessage": "={{ $json.systemPrompt }}",
+          "maxIterations": 5
+        }
+      },
+      "id": "2c0b0e56-8622-4a6b-a4a2-c5c62af3d8d7",
+      "name": "AI - Assistant Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 800,
+          "temperature": 0.3
+        }
+      },
+      "id": "ec6507b3-2a8a-48d7-872b-416b7cfe0772",
+      "name": "AI - Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1216,
+        144
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('API - Assistant - Authenticate').first().json.customerId }}",
+        "contextWindowLength": 15
+      },
+      "id": "cbcb4251-4c08-4118-84a9-2786dd00dc03",
+      "name": "AI - Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1344,
+        144
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "API - Assistant - Webhook": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Read Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Assistant - Read Customers": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Authenticate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Assistant - Authenticate": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Is Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Assistant - Is Authorized?": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Read Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Assistant - Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Assistant - Read Customer Products": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Read Customer Price History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Assistant - Read Customer Price History": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Assistant - Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "AI - Assistant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Assistant - Parse Answer": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI - Assistant Agent": {
+      "main": [
+        [
+          {
+            "node": "API - Assistant - Parse Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI - Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI - Assistant Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI - Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI - Assistant Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "49968d9b-f262-4282-8cbe-cb7fe34c80f1",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "KUdRTqjwhKPAoPcD",
+  "tags": []
+}

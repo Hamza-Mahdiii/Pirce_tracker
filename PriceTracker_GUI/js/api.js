@@ -1,0 +1,114 @@
+/* =========================================================
+   2. SHARED STATE AND UTILITIES
+   ========================================================= */
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+let token = "";
+let customer = {};
+let products = [];
+let currentPage = "dashboard";
+
+try {
+  token = localStorage.getItem("pt_token") || "";
+  customer = JSON.parse(localStorage.getItem("pt_customer") || "{}");
+} catch (error) {
+  // Ignore invalid or unavailable local storage data.
+}
+
+const money = (value) =>
+  Number(value).toLocaleString("en-US", {
+    maximumFractionDigits: 2,
+  });
+
+const safe = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+
+const msg = (selector, text, kind = "info") => {
+  const element = $(selector);
+  element.textContent = text;
+  element.className = "notice " + kind;
+  element.hidden = false;
+};
+
+const saveSession = (newToken, newCustomer = {}) => {
+  token = newToken;
+  customer = newCustomer || {};
+
+  try {
+    localStorage.setItem("pt_token", token);
+    localStorage.setItem("pt_customer", JSON.stringify(customer));
+  } catch (error) {
+    // The session remains available in memory if local storage is unavailable.
+  }
+};
+
+function clearSession() {
+  token = "";
+  customer = {};
+  products = [];
+
+  try {
+    localStorage.removeItem("pt_token");
+    localStorage.removeItem("pt_customer");
+  } catch (error) {
+    // Continue to the login screen even if local storage is unavailable.
+  }
+
+  showAuth("login");
+}
+
+function errorMessage(error) {
+  const message = String(error?.message || error || "حدث خطأ غير متوقع");
+
+  if (message === "Failed to fetch" || message.includes("NetworkError")) {
+    return "تعذر الاتصال. تأكد من Webhook URL وحالة الـ Workflow وإعدادات CORS في n8n.";
+  }
+
+  return message;
+}
+
+async function request(url, { method = "GET", body = null } = {}) {
+  if (!url) {
+    throw new Error("Webhook الخاص بهذه الوظيفة غير مضبوط في CONFIG داخل الملف.");
+  }
+
+  // Keep text/plain to avoid triggering an OPTIONS preflight request.
+  const options =
+    body === null
+      ? { method, mode: "cors" }
+      : {
+          method: "POST",
+          mode: "cors",
+          headers: {
+            "Content-Type": "text/plain;charset=UTF-8",
+          },
+          body: JSON.stringify(body),
+        };
+
+  const response = await fetch(url, options);
+  const rawResponse = await response.text();
+  let data = {};
+
+  if (rawResponse) {
+    try {
+      data = JSON.parse(rawResponse);
+    } catch (error) {
+      data = { message: rawResponse };
+    }
+  }
+
+  if (!response.ok || data.error) {
+    throw new Error(
+      data.message || data.error || "HTTP " + response.status
+    );
+  }
+
+  return data;
+}

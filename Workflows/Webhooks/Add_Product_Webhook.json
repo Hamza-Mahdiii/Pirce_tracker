@@ -1,0 +1,340 @@
+{
+  "name": "Add_Product_Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pdt/products/add",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "0487f997-39b2-4ccc-b2f7-c80d1d5c6d56",
+      "name": "Add Product Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        16
+      ],
+      "webhookId": "37309060-82dc-474b-b210-7373431e711a"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "903dae04-47d2-425a-b6cd-7e1428e2e58f",
+      "name": "Read Main Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -240,
+        16
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst crypto = require('crypto');\nconst req = $('Add Product Webhook').first().json;\n\nconst rawBody = req.body || {};\nlet body = rawBody;\n\nif (typeof rawBody === 'string') {\n  try {\n    body = JSON.parse(rawBody);\n  } catch (error) {\n    body = {};\n  }\n}\n\nconst token = String(body.token || '').trim();\nconst rows = $input.all().map(item => item.json);\n\n// Authenticate customer using token hash.\nif (!token) {\n  return [{ json: { ok: false, error: 'unauthorized' } }];\n}\n\nconst tokenHash = crypto.createHash('sha256').update(token).digest('hex');\n\nconst customer = rows.find(row =>\n  String(row['Token Hash'] || '').trim() === tokenHash &&\n  String(row.Status || '').trim().toUpperCase() === 'ACTIVE'\n);\n\nif (!customer || !String(customer['Spreadsheet ID'] || '').trim()) {\n  return [{ json: { ok: false, error: 'unauthorized' } }];\n}\n\n// Validate products array.\nconst products = body.products;\n\nif (!Array.isArray(products) || products.length < 1 || products.length > 5) {\n  return [{\n    json: {\n      ok: false,\n      error: 'validation_error',\n      details: 'products must contain between 1 and 5 items'\n    }\n  }];\n}\n\nconst allowedDomains = ['amazon.eg', 'jumia.com.eg'];\nconst prepared = [];\n\nfor (const product of products) {\n  // Product name is required and must be entered by the customer.\n  const name = String(product?.name || '').trim();\n\n  if (!name) {\n    return [{\n      json: {\n        ok: false,\n        error: 'validation_error',\n        details: 'product_name_required'\n      }\n    }];\n  }\n\n  const url = String(product?.url || '').trim();\n\n  // Validate URL and extract hostname.\n  const urlMatch = url.match(/^https?:\\/\\/([^\\/?#]+)(?:[\\/?#]|$)/i);\n\n  if (!urlMatch) {\n    return [{\n      json: {\n        ok: false,\n        error: 'validation_error',\n        details: 'invalid_product_url',\n        receivedUrl: url\n      }\n    }];\n  }\n\n  const host = urlMatch[1]\n    .toLowerCase()\n    .replace(/:\\d+$/, '')\n    .replace(/^www\\./, '');\n\n  const supported = allowedDomains.some(domain =>\n    host === domain || host.endsWith('.' + domain)\n  );\n\n  if (!supported) {\n    return [{\n      json: {\n        ok: false,\n        error: 'unsupported_site',\n        url\n      }\n    }];\n  }\n\n  const hasTarget =\n    product.target !== null &&\n    product.target !== undefined &&\n    String(product.target).trim() !== '';\n\n  const target = hasTarget ? Number(product.target) : '';\n\n  if (hasTarget && (!Number.isFinite(target) || target <= 0)) {\n    return [{\n      json: {\n        ok: false,\n        error: 'validation_error',\n        details: 'invalid_target_price'\n      }\n    }];\n  }\n\n  prepared.push({\n    json: {\n      ok: true,\n      spreadsheetId: String(customer['Spreadsheet ID']).trim(),\n      productId: crypto.randomUUID(),\n      name,\n      url,\n      selector: String(product.selector || '').trim(),\n      target,\n      currency: String(product.currency || 'EGP').trim().toUpperCase(),\n      active: 'TRUE',\n      addedOn: new Date().toISOString()\n    }\n  });\n}\n\nreturn prepared;\n"
+      },
+      "id": "dc8dad6e-65d9-4f08-89e1-dc22add40f3d",
+      "name": "Authenticate And Prepare Products",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e0bc61ee-2f4b-41bc-862a-8dec4bb19d88",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "69d315fe-c69a-4964-9e09-8a64a4449c85",
+      "name": "Products Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14vIQgoRYWoEv11bmqGWXq_Tl5Tlj7TZ6JPl3SSxD-4g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Product ID": "={{ $json.productId }}",
+            "Name": "={{ $json.name }}",
+            "URL": "={{ $json.url }}",
+            "Selector": "={{ $json.selector }}",
+            "Target Price": "={{ $json.target }}",
+            "Currency": "={{ $json.currency }}",
+            "Active": "={{ $json.active }}",
+            "Added On": "={{ $json.addedOn }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Product ID",
+              "displayName": "Product ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URL",
+              "displayName": "URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Selector",
+              "displayName": "Selector",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Target Price",
+              "displayName": "Target Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Active",
+              "displayName": "Active",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Added On",
+              "displayName": "Added On",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "eeb9db9a-a4f6-442b-9c46-c56bea791d3d",
+      "name": "Append Customer Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        -80
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, added: $items('Authenticate And Prepare Products').length } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ee14ffa2-50fb-4ce4-98d8-2b84738451a5",
+      "name": "Add Products Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        656,
+        -80
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'validation_error', message: $json.error === 'unauthorized' ? 'Session expired. Please log in again.' : ($json.details || $json.error || 'validation_error'), details: $json.details || undefined, url: $json.url || undefined } }}",
+        "options": {
+          "responseCode": "={{ $json.error === 'unsupported_site' ? 200 : ($json.error === 'unauthorized' ? 401 : 400) }}"
+        }
+      },
+      "id": "d5e0108d-bb7e-4c33-ab13-22f42012606f",
+      "name": "Add Products Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        432,
+        112
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Add Product Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read Main Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Main Customers": {
+      "main": [
+        [
+          {
+            "node": "Authenticate And Prepare Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticate And Prepare Products": {
+      "main": [
+        [
+          {
+            "node": "Products Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Products Authorized?": {
+      "main": [
+        [
+          {
+            "node": "Append Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Products Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Customer Products": {
+      "main": [
+        [
+          {
+            "node": "Add Products Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f7ae21b8-8b9e-4b81-91ce-5e49e3dbe527",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "7j117xce13hU8CnA",
+  "tags": []
+}

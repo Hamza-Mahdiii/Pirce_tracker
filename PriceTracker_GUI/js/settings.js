@@ -1,0 +1,23 @@
+/* =========================================================
+   9. SETTINGS AND APPLICATION STARTUP
+   ========================================================= */
+$("#saveSettings").onclick = async () => {
+  try {
+    await request(CONFIG.settingsUrl, {
+      body: {
+        token,
+        channel: $("#setChannel").value,
+      },
+    });
+
+    msg("#settingsMsg", "تم حفظ الإعدادات.", "ok");
+  } catch (error) {
+    msg("#settingsMsg", errorMessage(error), "err");
+  }
+};
+
+if (token) {
+  showApp();
+} else {
+  showAuth("login");
+}

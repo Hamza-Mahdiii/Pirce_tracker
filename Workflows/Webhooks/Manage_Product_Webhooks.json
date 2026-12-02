@@ -1,0 +1,1005 @@
+{
+  "name": "Manage_Product_Webhooks",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pdt/products/manage",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "e8925037-4523-47a3-a80e-f1d024c2ae4f",
+      "name": "Manage Products - Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        688
+      ],
+      "webhookId": "d94132aa-0d10-491d-93bf-f2e933ac3168"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers"
+        },
+        "options": {}
+      },
+      "id": "84f04698-e684-4b5c-9019-767b498e4ebf",
+      "name": "Manage Products - Read Customers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -144,
+        688
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst req = $('Manage Products - Webhook').first().json;\nlet body = req.body || {};\nif (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }\nconst token = String(body.token || '').trim();\nconst action = String(body.action || '').trim().toLowerCase();\nconst rows = $input.all().map(i => i.json);\nif (!token) return [{json:{ok:false,httpStatus:401,error:'unauthorized',message:'Token is required.'}}];\nconst hash = crypto.createHash('sha256').update(token).digest('hex');\nconst customer = rows.find(r => String(r['Token Hash'] || '').trim() === hash && String(r.Status || '').trim().toUpperCase() === 'ACTIVE');\nif (!customer || !String(customer['Spreadsheet ID'] || '').trim()) return [{json:{ok:false,httpStatus:401,error:'unauthorized',message:'Invalid or expired session.'}}];\nconst allowed = ['update','delete','get','pause','resume'];\nif (!allowed.includes(action)) return [{json:{ok:false,httpStatus:400,error:'invalid_action',message:'action must be update, delete, get, pause, or resume. Use /products/add to add products.'}}];\nconst has = (v) => v !== undefined && v !== null && String(v).trim() !== '';\nconst productId = String(body.product_id ?? body.productId ?? body['Product ID'] ?? '').trim();\nconst out = {ok:true,action,spreadsheetId:String(customer['Spreadsheet ID']).trim(),product_id:productId};\nif (['update','delete','pause','resume'].includes(action) && !productId) return [{json:{ok:false,httpStatus:400,error:'validation_error',message:'product_id is required.'}}];\nif (action === 'update') {\n  const target = Number(body.target_price ?? body.targetPrice ?? body.target);\n  if (!has(body.target_price ?? body.targetPrice ?? body.target) || !Number.isFinite(target) || target <= 0) return [{json:{ok:false,httpStatus:400,error:'validation_error',message:'target_price must be a positive number.'}}];\n  out.target_price = target;\n}\nif (action === 'pause') out.active = 'FALSE';\nif (action === 'resume') out.active = 'TRUE';\nif (action === 'add') {\n  const name = String(body.name || '').trim();\n  const url = String(body.url || '').trim();\n  if (!name) return [{json:{ok:false,httpStatus:400,error:'validation_error',message:'name is required.'}}];\n  const m = url.match(/^https?:\\/\\/([^\\/?#]+)(?:[\\/?#]|$)/i);\n  if (!m) return [{json:{ok:false,httpStatus:400,error:'validation_error',message:'A valid product URL is required.'}}];\n  const host = m[1].toLowerCase().replace(/:\\d+$/,'').replace(/^www\\./,'');\n  if (!['amazon.eg','jumia.com.eg'].some(d => host === d || host.endsWith('.'+d))) return [{json:{ok:false,httpStatus:400,error:'unsupported_site',message:'Only amazon.eg and jumia.com.eg are supported.'}}];\n  const price = has(body.target_price) ? Number(body.target_price) : '';\n  if (has(body.target_price) && (!Number.isFinite(price) || price <= 0)) return [{json:{ok:false,httpStatus:400,error:'validation_error',message:'target_price must be a positive number.'}}];\n  out.name=name; out.url=url; out.selector=String(body.selector || '').trim();\n  out.target_price=price; out.currency=String(body.currency || 'EGP').trim().toUpperCase();\n  out.active=body.active === undefined ? 'TRUE' : String(body.active).toUpperCase()==='TRUE' ? 'TRUE' : 'FALSE';\n  out.added_on=new Date().toISOString(); out.product_id=crypto.randomUUID();\n}\nreturn [{json:out}];"
+      },
+      "id": "f207af6f-fed8-4e30-96b2-4f4ba295bc9c",
+      "name": "Manage Products - Authenticate And Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "893d1882-6705-4442-8c4c-66eba2e0e0f2",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b57fa9d7-e04f-4822-8d02-1071bf831c7b",
+      "name": "Manage Products - Authorized?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'request_failed', message: $json.message || 'Request failed.' } }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus || 400 }}"
+        }
+      },
+      "id": "a62034bc-5f8d-413f-9664-bdd0d8e25359",
+      "name": "Manage Products - Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        528,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "60ba4e9d-0fa5-40a3-b917-bd2c9a443264"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2ede736c-4c96-4968-96f2-b1e041fe07e0"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "get",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7a3fec91-9457-451a-b340-00332d913ffe"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "pause",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "692dd000-4b20-49ca-8d8b-d62c7019ea4a"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "resume",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7c0963d5-fc00-47f7-ab4c-efd0e1361e9c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0abca7a-c4f5-442c-bbea-e9d5e578602b",
+      "name": "Manage Products - Route Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        528,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Manage Products - Authenticate And Prepare').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Product ID",
+              "lookupValue": "={{ $('Manage Products - Authenticate And Prepare').first().json.product_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43be804d-827e-4d8e-84c8-803ffad4b754",
+      "name": "Manage Products - Find For Update",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        -16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5d3472d8-316a-425f-99a5-5be7c197dbff",
+              "leftValue": "={{ $json['Product ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb1a53e4-260f-4f3c-9bc2-3130b75fdeb9",
+      "name": "Manage Products - Update Product Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Manage Products - Authenticate And Prepare').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Product ID": "={{ $('Manage Products - Authenticate And Prepare').first().json.product_id }}",
+            "Target Price": "={{ $('Manage Products - Authenticate And Prepare').first().json.target_price }}"
+          },
+          "matchingColumns": [
+            "Product ID"
+          ],
+          "schema": [
+            {
+              "id": "Product ID",
+              "displayName": "Product ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Target Price",
+              "displayName": "Target Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d30f961f-5be3-420e-a539-dd0dd2c3a304",
+      "name": "Manage Products - Update Product",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        -112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {ok:true,message:'Product updated successfully',product_id:$('Manage Products - Authenticate And Prepare').first().json.product_id} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "09b73947-fe4c-4c05-a154-20693516aba6",
+      "name": "Manage Products - Updated Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1424,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {ok:false,message:'Product not found'} }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "19ff8aa5-74fe-45d4-8eac-97eae06fe1a2",
+      "name": "Manage Products - Update Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Manage Products - Authenticate And Prepare').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Product ID",
+              "lookupValue": "={{ $('Manage Products - Authenticate And Prepare').first().json.product_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a3b86a79-64fe-4ca6-90df-7228575363cd",
+      "name": "Manage Products - Find For Delete",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        368
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "041d8baa-3d96-4cf3-8632-223a742c1734",
+              "leftValue": "={{ $json['Product ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "65315d04-5e4d-40eb-b110-18042e74732b",
+      "name": "Manage Products - Delete Product Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Manage Products - Authenticate And Prepare').first().json.spreadsheetId }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Products",
+          "mode": "name"
+        },
+        "startIndex": "={{ $json.row_number }}"
+      },
+      "id": "518f0a64-abe8-482c-a9bd-458e061d49ef",
+      "name": "Manage Products - Hard Delete Product",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {ok:true,message:'Product deleted successfully',product_id:$('Manage Products - Authenticate And Prepare').first().json.product_id} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0d6bb48a-6360-42ca-872a-beee0ca70b41",
+      "name": "Manage Products - Hard Delete Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1424,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {ok:false,message:'Product not found'} }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "7644ce9d-ffe3-430d-98af-ac40e1ed2bc8",
+      "name": "Manage Products - Delete Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Manage Products - Authenticate And Prepare').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "options": {}
+      },
+      "id": "ff351e52-1d7d-4e57-ae85-5e6e0b665496",
+      "name": "Manage Products - Read Customer Products",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        944
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {ok:true,products:$input.all().map(i=>i.json).filter(r=>Object.keys(r).length),count:$input.all().filter(i=>Object.keys(i.json).length).length} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "e8795b8f-cc02-4e8f-8b0d-6c655b86c098",
+      "name": "Manage Products - Products Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        976,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Manage Products - Authenticate And Prepare').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Product ID",
+              "lookupValue": "={{ $('Manage Products - Authenticate And Prepare').first().json.product_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4157b682-6db0-4d47-b866-eb8f9989bb10",
+      "name": "Manage Products - Find For Tracking Toggle",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        752
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5d3472d8-316a-425f-99a5-5be7c197dbff",
+              "leftValue": "={{ $json['Product ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1535f7a-8a6e-4b27-8bbb-d203e694c54f",
+      "name": "Manage Products - Tracking Product Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Manage Products - Authenticate And Prepare').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Products"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Product ID": "={{ $('Manage Products - Authenticate And Prepare').first().json.product_id }}",
+            "Active": "={{ $('Manage Products - Authenticate And Prepare').first().json.active }}"
+          },
+          "matchingColumns": [
+            "Product ID"
+          ],
+          "schema": [
+            {
+              "id": "Product ID",
+              "displayName": "Product ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Active",
+              "displayName": "Active",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b5a9e805-f139-4291-8171-80d2dab37178",
+      "name": "Manage Products - Set Tracking Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        656
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {ok:true,message: $('Manage Products - Authenticate And Prepare').first().json.action === 'pause' ? 'Product tracking paused' : 'Product tracking resumed',product_id:$('Manage Products - Authenticate And Prepare').first().json.product_id,active:$('Manage Products - Authenticate And Prepare').first().json.active} }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2d2ffb19-faff-4b89-bfe4-826a44c91e33",
+      "name": "Manage Products - Tracking Status Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1424,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {ok:false,error:'not_found',message:'Product not found.',product_id:$('Manage Products - Authenticate And Prepare').first().json.product_id} }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "dab47757-1042-4232-b33c-a583497cafe5",
+      "name": "Manage Products - Tracking Product Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        848
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manage Products - Webhook": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Read Customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Read Customers": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Authenticate And Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Authenticate And Prepare": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Authorized?": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Route Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Route Action": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Find For Update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Find For Delete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Read Customer Products",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Find For Tracking Toggle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Find For Tracking Toggle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Find For Update": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Update Product Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Update Product Found?": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Update Product",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Update Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Update Product": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Updated Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Find For Delete": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Delete Product Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Delete Product Found?": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Hard Delete Product",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Delete Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Hard Delete Product": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Hard Delete Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Read Customer Products": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Products Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Find For Tracking Toggle": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Tracking Product Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Tracking Product Found?": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Set Tracking Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage Products - Tracking Product Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage Products - Set Tracking Status": {
+      "main": [
+        [
+          {
+            "node": "Manage Products - Tracking Status Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "88a62075-fad2-4479-8ded-4e6285da3083",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "YDc8hy3onPzp1mCO",
+  "tags": []
+}

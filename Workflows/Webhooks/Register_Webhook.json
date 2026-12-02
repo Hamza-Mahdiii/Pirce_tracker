@@ -1,0 +1,448 @@
+{
+  "name": "Register_Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pdt/register",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "60e21b33-960d-4575-83d3-c5318236c9ab",
+      "name": "API - Register - Register Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        96
+      ],
+      "webhookId": "37e405f8-dc3c-435b-ad7a-8503c3280164"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "c57a7f88-7703-4d8c-a3f0-6d0aa7dff212",
+      "name": "API - Register - Read Customer_Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -432,
+        96
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst req = $('API - Register - Register Webhook').first().json;\n\nconst rawBody = req.body || {};\nlet b = rawBody;\n\nif (typeof rawBody === 'string') {\n  try {\n    b = JSON.parse(rawBody);\n  } catch (error) {\n    b = {};\n  }\n}\nconst rows = $input.all().map(x => x.json).filter(r => Object.keys(r || {}).length > 0);\nconst name = String(b.name || '').trim();\nconst email = String(b.email || '').trim().toLowerCase();\nconst phone = String(b.phone || '').trim();\nconst city = String(b.city || '').trim();\nconst password = String(b.password || '');\nconst channel = String(b.channel || 'telegram').trim().toLowerCase();\nconst chatId = String(b.chatId || '').trim();\nconst consent = b.consent === true;\nconst emailOk = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);\nconst phoneDigits = phone.replace(/[^0-9+]/g, '');\nif (!name || name.length > 100 || !emailOk || email.length > 254 || password.length < 8 || password.length > 128 || !phoneDigits || phoneDigits.length < 8 || phoneDigits.length > 18 || !consent || !['email','telegram'].includes(channel) || (channel === 'telegram' && !chatId)) {\n  return [{json:{ok:false,httpStatus:400,error:'validation_error',message:'Please provide valid required fields, a password of at least 8 characters, and accept the consent.'}}];\n}\nif (rows.some(r => String(r.Email || '').trim().toLowerCase() === email)) {\n  return [{json:{ok:false,httpStatus:409,error:'email_exists',message:'An account with this email already exists.'}}];\n}\nconst token = crypto.randomBytes(32).toString('base64url');\nconst tokenHash = crypto.createHash('sha256').update(token).digest('hex');\nconst customerId = crypto.randomUUID();\n\n// Store only a salted PBKDF2 hash. The original password is never saved.\nconst passwordIterations = 310000;\nconst passwordSalt = crypto.randomBytes(16).toString('base64url');\nconst passwordDigest = crypto.pbkdf2Sync(password, passwordSalt, passwordIterations, 32, 'sha256').toString('base64url');\nconst passwordHash = `pbkdf2_sha256$${passwordIterations}$${passwordSalt}$${passwordDigest}`;\n\nreturn [{json:{ok:true,token,tokenHash,passwordHash,customerId,name,email,phone,city,channel,chatId,status:'ACTIVE',createdAt:new Date().toISOString()}}];"
+      },
+      "id": "1c3de3f5-c1ee-4ea5-a4f3-d96cee3ac8d2",
+      "name": "API - Register - Validate And Generate Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2e89a453-3ddb-4bb3-85d7-040c64f46593",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9cc6efe6-ea06-4dfa-9fbc-959800516c11",
+      "name": "API - Register - Registration Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        16,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "1ZrL-DHgY-Jwdbj_cwVjsER-gHhAkbP-FvlC9L-IhjB0",
+          "mode": "list",
+          "cachedResultName": "Products_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZrL-DHgY-Jwdbj_cwVjsER-gHhAkbP-FvlC9L-IhjB0/edit?usp=drivesdk"
+        },
+        "name": "={{ 'Price Tracker - ' + $('API - Register - Validate And Generate Token').first().json.customerId }}",
+        "options": {}
+      },
+      "id": "c890b57c-0d6c-4f01-801d-1a144b75a6e8",
+      "name": "API - Register - Copy Customer Template",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        240,
+        16
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "iQXOgV8zvBCXb4pa",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst c = $('API - Register - Validate And Generate Token').first().json;\nconst copied = $input.first().json;\nconst spreadsheetId = copied.id || copied.fileId;\nif (!spreadsheetId) throw new Error('Google Drive copy did not return a file id.');\nreturn [{json:{...c,spreadsheetId}}];\n"
+      },
+      "id": "16eed010-e67a-47df-bf9a-eef1765b337a",
+      "name": "API - Register - Prepare Customer Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "mode": "list",
+          "cachedResultName": "Customers_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Customers",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer ID": "={{ $json.customerId }}",
+            "Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ $json.phone }}",
+            "Channel": "={{ $json.channel }}",
+            "Chat ID": "={{ $json.chatId }}",
+            "Token Hash": "={{ $json.tokenHash }}",
+            "Spreadsheet ID": "={{ $json.spreadsheetId }}",
+            "Status": "={{ $json.status }}",
+            "Created At": "={{ $json.createdAt }}",
+            "Password Hash": "={{ $json.passwordHash }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Customer ID",
+              "displayName": "Customer ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Channel",
+              "displayName": "Channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Chat ID",
+              "displayName": "Chat ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Token Hash",
+              "displayName": "Token Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Spreadsheet ID",
+              "displayName": "Spreadsheet ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Password Hash",
+              "displayName": "Password Hash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d28666c8-6dea-44fb-9aa5-d148771d2abe",
+      "name": "API - Register - Save Customer In Customer_Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        -48
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KyGQQzxOjN3yy0hF",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, token: $('API - Register - Prepare Customer Record').first().json.token, customer: { id: $('API - Register - Prepare Customer Record').first().json.customerId, name: $('API - Register - Prepare Customer Record').first().json.name, email: $('API - Register - Prepare Customer Record').first().json.email } } }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "id": "cc5fafbf-a819-4ab1-87ec-895dc9cd68b4",
+      "name": "API - Register - Register Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        912,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: $json.error || 'provisioning_failed', message: $json.message || 'Registration could not be completed.' } }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus || 500 }}"
+        }
+      },
+      "id": "ffae5237-e18e-4d0e-80c5-54f4b56ebe08",
+      "name": "API - Register - Register Error Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        912,
+        144
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "API - Register - Register Webhook": {
+      "main": [
+        [
+          {
+            "node": "API - Register - Read Customer_Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Register - Read Customer_Data": {
+      "main": [
+        [
+          {
+            "node": "API - Register - Validate And Generate Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Register - Validate And Generate Token": {
+      "main": [
+        [
+          {
+            "node": "API - Register - Registration Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Register - Registration Valid?": {
+      "main": [
+        [
+          {
+            "node": "API - Register - Copy Customer Template",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Register - Register Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Register - Copy Customer Template": {
+      "main": [
+        [
+          {
+            "node": "API - Register - Prepare Customer Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Register - Register Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Register - Prepare Customer Record": {
+      "main": [
+        [
+          {
+            "node": "API - Register - Save Customer In Customer_Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Register - Save Customer In Customer_Data": {
+      "main": [
+        [
+          {
+            "node": "API - Register - Register Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "API - Register - Register Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "94146fa9-de86-4a97-9e29-cc3c5b8f66ee",
+  "meta": {
+    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
+  },
+  "nodeGroups": [],
+  "id": "TiKSmPv6XHHehTAX",
+  "tags": []
+}
