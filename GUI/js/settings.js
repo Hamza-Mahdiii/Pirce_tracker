@@ -12,7 +12,7 @@ $("#saveSettings").onclick = async () => {
 
     msg("#settingsMsg", "تم حفظ الإعدادات.", "ok");
   } catch (error) {
-    msg("#settingsMsg", errorMessage(error), "err");
+    if (!isWebhookError(error)) msg("#settingsMsg", errorMessage(error), "err");
   }
 };
 

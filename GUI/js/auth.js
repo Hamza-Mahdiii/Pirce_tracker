@@ -59,7 +59,7 @@ $("#fLogin").addEventListener("submit", async (event) => {
 
     showApp();
   } catch (error) {
-    msg("#authMsg", errorMessage(error), "err");
+    if (!isWebhookError(error)) msg("#authMsg", errorMessage(error), "err");
   }
 });
 
@@ -95,6 +95,6 @@ $("#fRegister").addEventListener("submit", async (event) => {
 
     showApp();
   } catch (error) {
-    msg("#authMsg", errorMessage(error), "err");
+    if (!isWebhookError(error)) msg("#authMsg", errorMessage(error), "err");
   }
 });

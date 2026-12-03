@@ -24,17 +24,15 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Customers_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+          "cachedResultName": "Customers_Data"
         },
         "sheetName": {
           "__rl": true,
           "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Customers",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+          "cachedResultName": "Customers"
         },
         "options": {}
       },
@@ -46,13 +44,7 @@
         -432,
         96
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -105,10 +97,9 @@
         "operation": "copy",
         "fileId": {
           "__rl": true,
-          "value": "1ZrL-DHgY-Jwdbj_cwVjsER-gHhAkbP-FvlC9L-IhjB0",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Products_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZrL-DHgY-Jwdbj_cwVjsER-gHhAkbP-FvlC9L-IhjB0/edit?usp=drivesdk"
+          "cachedResultName": "Products_Data"
         },
         "name": "={{ 'Price Tracker - ' + $('API - Register - Validate And Generate Token').first().json.customerId }}",
         "options": {}
@@ -121,12 +112,6 @@
         240,
         16
       ],
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "iQXOgV8zvBCXb4pa",
-          "name": "Google Drive account"
-        }
-      },
       "onError": "continueErrorOutput"
     },
     {
@@ -147,17 +132,15 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Customers_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+          "cachedResultName": "Customers_Data"
         },
         "sheetName": {
           "__rl": true,
           "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Customers",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+          "cachedResultName": "Customers"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -289,12 +272,6 @@
         688,
         -48
       ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueErrorOutput"
     },
     {
@@ -332,7 +309,6 @@
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "API - Register - Register Webhook": {
       "main": [
@@ -438,11 +414,5 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "94146fa9-de86-4a97-9e29-cc3c5b8f66ee",
-  "meta": {
-    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
-  },
-  "nodeGroups": [],
-  "id": "TiKSmPv6XHHehTAX",
-  "tags": []
+  "nodeGroups": []
 }

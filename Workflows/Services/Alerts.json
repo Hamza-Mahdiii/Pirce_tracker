@@ -18,10 +18,9 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Customers_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+          "cachedResultName": "Customers_Data"
         },
         "sheetName": {
           "__rl": true,
@@ -39,13 +38,7 @@
         976,
         416
       ],
-      "executeOnce": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -97,13 +90,7 @@
         432
       ],
       "alwaysOutputData": true,
-      "executeOnce": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -116,8 +103,7 @@
           "__rl": true,
           "value": 1759996950,
           "mode": "list",
-          "cachedResultName": "Price History",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kb_wBkpGsN4k3T6HDpilfszmRuyiO1gwaqJEWohwzL4/edit#gid=1759996950"
+          "cachedResultName": "Price History"
         },
         "options": {}
       },
@@ -130,13 +116,7 @@
         432
       ],
       "alwaysOutputData": true,
-      "executeOnce": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -402,7 +382,6 @@
       "onError": "continueRegularOutput"
     }
   ],
-  "pinData": {},
   "connections": {
     "When Executed by Another Workflow": {
       "main": [
@@ -586,11 +565,5 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "dc4b7232-5d03-4053-9507-2fec1056d514",
-  "meta": {
-    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
-  },
-  "nodeGroups": [],
-  "id": "TUahlTuqox2887UF",
-  "tags": []
+  "nodeGroups": []
 }

@@ -24,7 +24,7 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
           "cachedResultName": "Customers_Data"
         },
@@ -44,13 +44,7 @@
         -144,
         688
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -273,13 +267,7 @@
       "position": [
         752,
         -16
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -370,13 +358,7 @@
       "position": [
         1200,
         -112
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -442,13 +424,7 @@
       "position": [
         752,
         368
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -506,13 +482,7 @@
       "position": [
         1200,
         272
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -571,13 +541,7 @@
         752,
         944
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -626,13 +590,7 @@
       "position": [
         752,
         752
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -723,13 +681,7 @@
       "position": [
         1200,
         656
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -766,7 +718,6 @@
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "Manage Products - Webhook": {
       "main": [
@@ -995,11 +946,5 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "88a62075-fad2-4479-8ded-4e6285da3083",
-  "meta": {
-    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
-  },
-  "nodeGroups": [],
-  "id": "YDc8hy3onPzp1mCO",
-  "tags": []
+  "nodeGroups": []
 }

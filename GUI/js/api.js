@@ -64,6 +64,10 @@ function clearSession() {
   showAuth("login");
 }
 
+function isWebhookError(error) {
+  return error?.isWebhookError === true;
+}
+
 function errorMessage(error) {
   const message = String(error?.message || error || "حدث خطأ غير متوقع");
 
@@ -76,7 +80,9 @@ function errorMessage(error) {
 
 async function request(url, { method = "GET", body = null } = {}) {
   if (!url) {
-    throw new Error("Webhook الخاص بهذه الوظيفة غير مضبوط في CONFIG داخل الملف.");
+    const error = new Error("Webhook الخاص بهذه الوظيفة غير مضبوط في CONFIG داخل الملف.");
+    error.isWebhookError = true;
+    throw error;
   }
 
   // Keep text/plain to avoid triggering an OPTIONS preflight request.
@@ -92,7 +98,14 @@ async function request(url, { method = "GET", body = null } = {}) {
           body: JSON.stringify(body),
         };
 
-  const response = await fetch(url, options);
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch (cause) {
+    const error = new Error(cause?.message || "Webhook request failed");
+    error.isWebhookError = true;
+    throw error;
+  }
   const rawResponse = await response.text();
   let data = {};
 
@@ -105,9 +118,11 @@ async function request(url, { method = "GET", body = null } = {}) {
   }
 
   if (!response.ok || data.error) {
-    throw new Error(
+    const error = new Error(
       data.message || data.error || "HTTP " + response.status
     );
+    error.isWebhookError = true;
+    throw error;
   }
 
   return data;

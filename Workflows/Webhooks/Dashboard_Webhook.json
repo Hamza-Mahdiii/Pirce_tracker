@@ -23,10 +23,9 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Customers_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit"
+          "cachedResultName": "Customers_Data"
         },
         "sheetName": {
           "__rl": true,
@@ -43,13 +42,7 @@
         -160,
         16
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -119,13 +112,7 @@
         480,
         -80
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -138,8 +125,7 @@
           "__rl": true,
           "value": 1759996950,
           "mode": "list",
-          "cachedResultName": "Price History",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19ir3RRf-4kMsg6kAf_tx8YSsX-TYaDGachJiiuzo3VM/edit#gid=1759996950"
+          "cachedResultName": "Price History"
         },
         "options": {}
       },
@@ -151,13 +137,7 @@
         688,
         -80
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -207,7 +187,6 @@
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "API - Dashboard - Webhook": {
       "main": [
@@ -299,11 +278,5 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "ab29b8a4-012c-4d90-8203-41fafe90888f",
-  "meta": {
-    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
-  },
-  "nodeGroups": [],
-  "id": "vtaCOZcDJhbhSafU",
-  "tags": []
+  "nodeGroups": []
 }

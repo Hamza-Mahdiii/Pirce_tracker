@@ -25,10 +25,9 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Customers_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+          "cachedResultName": "Customers_Data"
         },
         "sheetName": {
           "__rl": true,
@@ -245,7 +244,6 @@
       "onError": "continueRegularOutput"
     }
   ],
-  "pinData": {},
   "connections": {
     "Schedule - Trigger": {
       "main": [
@@ -389,12 +387,5 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "f6cfa063-db6c-43fb-a803-ae65df51bfb1",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
-  },
-  "nodeGroups": [],
-  "id": "jQCqdKQBaLFlr0gY",
-  "tags": []
+  "nodeGroups": []
 }

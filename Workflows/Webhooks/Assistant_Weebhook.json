@@ -24,17 +24,15 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Customers_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+          "cachedResultName": "Customers_Data"
         },
         "sheetName": {
           "__rl": true,
           "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Customers",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+          "cachedResultName": "Customers"
         },
         "options": {}
       },
@@ -45,13 +43,7 @@
       "position": [
         -144,
         16
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -126,13 +118,7 @@
         528,
         -80
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -158,13 +144,7 @@
         -80
       ],
       "alwaysOutputData": true,
-      "executeOnce": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -248,14 +228,7 @@
       "position": [
         1216,
         144
-      ],
-      "credentials": {
-        "openAiApi": {
-          "id": null,
-          "name": "",
-          "__aiGatewayManaged": true
-        }
-      }
+      ]
     },
     {
       "parameters": {
@@ -273,7 +246,6 @@
       ]
     }
   ],
-  "pinData": {},
   "connections": {
     "API - Assistant - Webhook": {
       "main": [
@@ -409,11 +381,5 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "49968d9b-f262-4282-8cbe-cb7fe34c80f1",
-  "meta": {
-    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
-  },
-  "nodeGroups": [],
-  "id": "KUdRTqjwhKPAoPcD",
-  "tags": []
+  "nodeGroups": []
 }

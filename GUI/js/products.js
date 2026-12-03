@@ -47,8 +47,10 @@ function showTargetPriceModal(product) {
       closeTargetModal();
       await loadDashboard();
     } catch (err) {
-      error.textContent = errorMessage(err);
-      error.hidden = false;
+      if (!isWebhookError(err)) {
+        error.textContent = errorMessage(err);
+        error.hidden = false;
+      }
       saveButton.disabled = false;
       saveButton.textContent = "حفظ السعر";
     }
@@ -129,7 +131,7 @@ async function manageProduct(productId, action) {
     else if (action === "pause") showActionToast("تم إيقاف متابعة المنتج", "success");
     else if (action === "resume") showActionToast("تم استئناف متابعة المنتج", "success");
   } catch (error) {
-    showActionToast(errorMessage(error));
+    if (!isWebhookError(error)) showActionToast(errorMessage(error));
   }
 }
 
@@ -188,7 +190,7 @@ $("#fAdd").addEventListener("submit", async (event) => {
     navigate("products");
     await loadDashboard();
   } catch (error) {
-    msg("#addMsg", errorMessage(error), "err");
+    if (!isWebhookError(error)) msg("#addMsg", errorMessage(error), "err");
   }
 });
 

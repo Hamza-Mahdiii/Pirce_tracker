@@ -45,17 +45,15 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultName": "Customers_Data",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit?usp=drivesdk"
+          "cachedResultName": "Customers_Data"
         },
         "sheetName": {
           "__rl": true,
           "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Customers",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13m9tCKGsWYV7pTPBCeu4Ow-ne3x09GYCJD3uIecaKjo/edit#gid=0"
+          "cachedResultName": "Customers"
         },
         "options": {}
       },
@@ -67,13 +65,7 @@
         112,
         -208
       ],
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -99,8 +91,7 @@
           "__rl": true,
           "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Products",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12eJbNntqqf-SrWbccMh8NTrU9wkiU1OC8EW39w3Lbq4/edit#gid=0"
+          "cachedResultName": "Products"
         },
         "options": {}
       },
@@ -113,13 +104,7 @@
         64
       ],
       "executeOnce": true,
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -132,8 +117,7 @@
           "__rl": true,
           "value": 1759996950,
           "mode": "list",
-          "cachedResultName": "Price History",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12eJbNntqqf-SrWbccMh8NTrU9wkiU1OC8EW39w3Lbq4/edit#gid=1759996950"
+          "cachedResultName": "Price History"
         },
         "options": {}
       },
@@ -146,13 +130,7 @@
         64
       ],
       "executeOnce": true,
-      "alwaysOutputData": true,
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      }
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -211,13 +189,6 @@
         1456,
         320
       ],
-      "credentials": {
-        "firecrawlApi": {
-          "id": null,
-          "name": "Gateway credits",
-          "__aiGatewayManaged": true
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -431,12 +402,6 @@
         2336,
         320
       ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "KyGQQzxOjN3yy0hF",
-          "name": "Google Sheets account"
-        }
-      },
       "onError": "continueRegularOutput"
     },
     {
@@ -520,9 +485,8 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "TUahlTuqox2887UF",
+          "value": "YOUR_ID",
           "mode": "list",
-          "cachedResultUrl": "/workflow/TUahlTuqox2887UF",
           "cachedResultName": "PriceTracker - Alerts"
         },
         "workflowInputs": {
@@ -548,7 +512,6 @@
       "onError": "continueRegularOutput"
     }
   ],
-  "pinData": {},
   "connections": {
     "Schedule - Price Check": {
       "main": [
@@ -764,11 +727,5 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "096a3177-ba81-4af9-abbd-9b10ad581803",
-  "meta": {
-    "instanceId": "8c201795b9dd248954b3632d13156895b6d768742b34c67d1feabb78faac367f"
-  },
-  "nodeGroups": [],
-  "id": "RpZo4R9zDGg0boD8",
-  "tags": []
+  "nodeGroups": []
 }

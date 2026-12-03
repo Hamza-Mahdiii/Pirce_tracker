@@ -192,7 +192,11 @@ async function loadDashboard() {
   } catch (error) {
     products = [];
     renderDashboard();
-    $("#summaryText").textContent =
-      "تعذر تحميل بيانات Dashboard: " + errorMessage(error);
+    // Keep the dashboard clean when the webhook is unavailable.
+    if (!isWebhookError(error)) {
+      $("#summaryText").textContent = errorMessage(error);
+    } else {
+      $("#summaryText").textContent = "";
+    }
   }
 }

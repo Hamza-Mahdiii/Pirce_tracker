@@ -26,7 +26,9 @@ $("#fAsk").addEventListener("submit", async (event) => {
       "bot"
     );
   } catch (error) {
-    appendBubble("تعذر الحصول على إجابة: " + errorMessage(error), "bot");
+    if (!isWebhookError(error)) {
+      appendBubble("تعذر الحصول على إجابة: " + errorMessage(error), "bot");
+    }
   }
 });
 
