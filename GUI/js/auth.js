@@ -37,64 +37,74 @@ $("#tabRegister").onclick = () => switchAuth("register");
 $("#fLogin").addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const formData = Object.fromEntries(new FormData(event.currentTarget));
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const formData = Object.fromEntries(new FormData(form));
 
-  try {
-    const response = await request(CONFIG.loginUrl, {
-      body: formData,
-    });
+  await withBusy(submitButton, "جارٍ تسجيل الدخول…", async () => {
+    try {
+      const response = await request(CONFIG.loginUrl, {
+        body: formData,
+      });
 
-    const newToken = response.token || response.data?.token;
+      const newToken = response.token || response.data?.token;
 
-    if (!newToken) {
-      throw new Error("استجابة تسجيل الدخول لا تحتوي على token.");
-    }
-
-    saveSession(
-      newToken,
-      response.customer || response.data?.customer || {
-        email: formData.email,
+      if (!newToken) {
+        throw new Error("استجابة تسجيل الدخول لا تحتوي على token.");
       }
-    );
 
-    showApp();
-  } catch (error) {
-    if (!isWebhookError(error)) msg("#authMsg", errorMessage(error), "err");
-  }
+      saveSession(
+        newToken,
+        response.customer || response.data?.customer || {
+          email: formData.email,
+        }
+      );
+
+      showApp();
+    } catch (error) {
+      if (!isWebhookError(error)) msg("#authMsg", errorMessage(error), "err");
+    }
+  });
 });
 
 $("#fRegister").addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const formData = Object.fromEntries(new FormData(event.currentTarget));
-  formData.consent = !!event.currentTarget.elements.consent.checked;
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton.dataset.busy === "1") return;
+
+  const formData = Object.fromEntries(new FormData(form));
+  formData.consent = !!form.elements.consent.checked;
 
   if (formData.password.length < 8) {
     return msg("#authMsg", "كلمة المرور لازم تكون 8 أحرف على الأقل.", "err");
   }
 
-  try {
-    const response = await request(CONFIG.registerUrl, {
-      body: formData,
-    });
+  await withBusy(submitButton, "جارٍ إنشاء الحساب…", async () => {
+    try {
+      const response = await request(CONFIG.registerUrl, {
+        body: formData,
+      });
 
-    const newToken =
-      response.token || response.data?.token || response.customer?.token;
+      const newToken =
+        response.token || response.data?.token || response.customer?.token;
 
-    if (!newToken) {
-      throw new Error("تم استلام رد التسجيل لكن لم يتم العثور على token في الاستجابة.");
-    }
-
-    saveSession(
-      newToken,
-      response.customer || {
-        name: formData.name,
-        email: formData.email,
+      if (!newToken) {
+        throw new Error("تم استلام رد التسجيل لكن لم يتم العثور على token في الاستجابة.");
       }
-    );
 
-    showApp();
-  } catch (error) {
-    if (!isWebhookError(error)) msg("#authMsg", errorMessage(error), "err");
-  }
+      saveSession(
+        newToken,
+        response.customer || {
+          name: formData.name,
+          email: formData.email,
+        }
+      );
+
+      showApp();
+    } catch (error) {
+      if (!isWebhookError(error)) msg("#authMsg", errorMessage(error), "err");
+    }
+  });
 });

@@ -4,32 +4,44 @@
 $("#fAsk").addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const question = $("#question").value.trim();
+  const input = $("#question");
+  const sendButton = event.currentTarget.querySelector('button[type="submit"]');
+
+  // A question is already being answered: ignore Enter / extra clicks.
+  if (sendButton.dataset.busy === "1") {
+    return;
+  }
+
+  const question = input.value.trim();
 
   if (!question) {
     return;
   }
 
   appendBubble(question, "user");
-  $("#question").value = "";
+  input.value = "";
 
-  try {
-    const response = await request(CONFIG.assistantUrl, {
-      body: {
-        token,
-        question,
-      },
-    });
+  await withBusy(sendButton, "جارٍ الإرسال…", async () => {
+    try {
+      const response = await request(CONFIG.assistantUrl, {
+        body: {
+          token,
+          question,
+        },
+      });
 
-    appendBubble(
-      response.answer || response.message || "لم يصل رد نصي من المساعد.",
-      "bot"
-    );
-  } catch (error) {
-    if (!isWebhookError(error)) {
-      appendBubble("تعذر الحصول على إجابة: " + errorMessage(error), "bot");
+      appendBubble(
+        response.answer || response.message || "لم يصل رد نصي من المساعد.",
+        "bot"
+      );
+    } catch (error) {
+      if (!isWebhookError(error)) {
+        appendBubble("تعذر الحصول على إجابة: " + errorMessage(error), "bot");
+      }
     }
-  }
+  }, [input]);
+
+  input.focus();
 });
 
 function appendBubble(text, sender) {

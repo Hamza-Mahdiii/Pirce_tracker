@@ -127,3 +127,33 @@ async function request(url, { method = "GET", body = null } = {}) {
 
   return data;
 }
+
+/* =========================================================
+   BUSY-STATE HELPER
+   Locks a button (plus optional extra controls) until the task
+   finishes, so the same action can never be triggered twice.
+   ========================================================= */
+async function withBusy(button, busyText, task, extraControls = []) {
+  if (!button) return task();
+  if (button.dataset.busy === "1") return;
+
+  const controls = [button, ...extraControls.filter(Boolean)];
+  const originalHtml = button.innerHTML;
+
+  button.dataset.busy = "1";
+  button.classList.add("is-busy");
+  controls.forEach((control) => { control.disabled = true; });
+  button.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${safe(busyText)}</span>`;
+
+  try {
+    return await task();
+  } finally {
+    // After a re-render the old button is detached; nothing to restore then.
+    if (button.isConnected) {
+      button.innerHTML = originalHtml;
+      button.classList.remove("is-busy");
+      delete button.dataset.busy;
+    }
+    controls.forEach((control) => { if (control.isConnected) control.disabled = false; });
+  }
+}

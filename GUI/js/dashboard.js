@@ -144,7 +144,7 @@ function productRow(product) {
 function bindProductActions() {
   $$('[data-action]').forEach((button) => {
     button.onclick = () =>
-      manageProduct(button.closest("tr").dataset.id, button.dataset.action);
+      manageProduct(button.closest("tr").dataset.id, button.dataset.action, button);
   });
 }
 

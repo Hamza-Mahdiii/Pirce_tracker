@@ -29,3 +29,9 @@
   .product-table { min-width:980px; }
   .product-table th, .product-table td { padding:11px 10px; }
 }
+
+/* Busy / disabled buttons: prevents double clicks and shows progress */
+button:disabled,
+button.is-busy { opacity:.6; cursor:not-allowed; pointer-events:none; transform:none !important; }
+.spinner { display:inline-block; flex:0 0 auto; width:12px; height:12px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:pt-spin .7s linear infinite; }
+@keyframes pt-spin { to { transform:rotate(360deg); } }

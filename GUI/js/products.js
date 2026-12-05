@@ -27,10 +27,12 @@ function showTargetPriceModal(product) {
     </section>`;
   document.body.append(modal);
   const input = modal.querySelector("#targetPriceInput");
-  modal.addEventListener("click", (event) => { if (event.target === modal) closeTargetModal(); });
-  modal.querySelector("#targetPriceCancel").onclick = closeTargetModal;
+  const cancelButton = modal.querySelector("#targetPriceCancel");
+  modal.addEventListener("click", (event) => { if (event.target === modal && !modal.dataset.saving) closeTargetModal(); });
+  cancelButton.onclick = closeTargetModal;
   modal.querySelector("#targetPriceForm").onsubmit = async (event) => {
     event.preventDefault();
+    if (modal.dataset.saving === "1") return;
     const target = Number(input.value);
     const error = modal.querySelector("#targetPriceError");
     if (!Number.isFinite(target) || target <= 0) {
@@ -40,7 +42,10 @@ function showTargetPriceModal(product) {
       return;
     }
     const saveButton = modal.querySelector('button[type="submit"]');
+    modal.dataset.saving = "1";
     saveButton.disabled = true;
+    cancelButton.disabled = true;
+    input.disabled = true;
     saveButton.textContent = "جارٍ الحفظ…";
     try {
       await sendProductManagement(product, "update", { target_price: target });
@@ -51,7 +56,10 @@ function showTargetPriceModal(product) {
         error.textContent = errorMessage(err);
         error.hidden = false;
       }
+      delete modal.dataset.saving;
       saveButton.disabled = false;
+      cancelButton.disabled = false;
+      input.disabled = false;
       saveButton.textContent = "حفظ السعر";
     }
   };
@@ -84,21 +92,38 @@ function showDeleteConfirmation(product) {
     modal.innerHTML = `
       <section role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle" style="width:min(440px,100%);background:#fff;color:#172033;border:1px solid #e7ebf2;border-radius:20px;padding:25px;box-shadow:0 24px 70px rgba(20,35,70,.25)">
         <div style="width:48px;height:48px;border-radius:14px;background:#fff0f1;color:#df5360;display:grid;place-items:center;font-size:23px;margin-bottom:15px">⌫</div>
-        <h2 id="deleteConfirmTitle" style="margin:0 0 8px;font-size:19px">حذف المنتج</h2>
-        <p style="margin:0 0 16px;color:#718098;font-size:13px">هل أنت متأكد أنك تريد حذف المنتج التالي؟ لا يمكن التراجع عن هذا الإجراء.</p>
-        <div style="background:#f7f9fc;border:1px solid #e7ebf2;border-radius:12px;padding:13px;margin-bottom:18px;font-weight:700;overflow-wrap:anywhere">${safe(product.name || "منتج بدون اسم")}</div>
+        <h2 id="deleteConfirmTitle" style="margin:0 0 8px;font-size:19px">حذف المنتج نهائيًا</h2>
+        <p style="margin:0 0 12px;color:#718098;font-size:13px">هل أنت متأكد أنك تريد حذف المنتج التالي؟</p>
+        <div style="background:#f7f9fc;border:1px solid #e7ebf2;border-radius:12px;padding:13px;margin-bottom:14px;font-weight:700;overflow-wrap:anywhere">${safe(product.name || "منتج بدون اسم")}</div>
+        <div style="background:#fff0f1;border:1px solid #f5d4d8;border-radius:12px;padding:12px 14px;margin-bottom:12px;color:#b4303f;font-size:13px;line-height:1.9">
+          <div style="font-weight:700;margin-bottom:2px">⚠ تنبيه: هذا الإجراء لا يمكن التراجع عنه</div>
+          <ul style="margin:0;padding:0 18px 0 0">
+            <li>سيتم حذف المنتج نهائيًا ولن يمكن استرجاعه مرة أخرى.</li>
+            <li>سيتم حذف كل تاريخ أسعاره واختفاؤه من لوحة التحكم.</li>
+            <li>لن تتمكن من السؤال عنه في المساعد الذكي (AI Assistant) بعد الحذف.</li>
+          </ul>
+        </div>
+        <p style="margin:0 0 18px;color:#718098;font-size:12px">لو عايز بس توقف متابعة السعر من غير ما تفقد البيانات، استخدم زر «إيقاف» بدل الحذف.</p>
         <div style="display:flex;justify-content:flex-start;gap:10px">
           <button type="button" id="deleteConfirmCancel" style="padding:10px 18px;border:1px solid #e1e6ef;background:#fff;color:#53627a;border-radius:10px;font:inherit;font-weight:600">إلغاء</button>
-          <button type="button" id="deleteConfirmOk" style="padding:10px 18px;border:1px solid #df5360;background:#df5360;color:#fff;border-radius:10px;font:inherit;font-weight:700">حذف نهائي</button>
+          <button type="button" id="deleteConfirmOk" style="padding:10px 18px;border:1px solid #df5360;background:#df5360;color:#fff;border-radius:10px;font:inherit;font-weight:700">نعم، احذف نهائيًا</button>
         </div>
       </section>`;
     document.body.append(modal);
-    const finish = (value) => { modal.remove(); resolve(value); };
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return; // ignore double clicks
+      settled = true;
+      modal.remove();
+      document.removeEventListener("keydown", keyHandler);
+      resolve(value);
+    };
     modal.addEventListener("click", (event) => { if (event.target === modal) finish(false); });
     modal.querySelector("#deleteConfirmCancel").onclick = () => finish(false);
     modal.querySelector("#deleteConfirmOk").onclick = () => finish(true);
-    const keyHandler = (event) => { if (event.key === "Escape") { finish(false); document.removeEventListener("keydown", keyHandler); } };
+    function keyHandler(event) { if (event.key === "Escape") finish(false); }
     document.addEventListener("keydown", keyHandler);
+    modal.querySelector("#deleteConfirmCancel").focus(); // safe default focus
   });
 }
 
@@ -111,7 +136,9 @@ function showActionToast(text, kind="error") {
   window.__ptToastTimer=setTimeout(()=>toast.remove(),3500);
 }
 
-async function manageProduct(productId, action) {
+const busyProducts = new Set();
+
+async function manageProduct(productId, action, button = null) {
   const product = products.find((item) =>
     String(item.productId ?? item.product_id ?? item["Product ID"] ?? item.id) === String(productId)
   );
@@ -122,16 +149,38 @@ async function manageProduct(productId, action) {
     return;
   }
 
+  // This product already has an action in progress: ignore repeated clicks.
+  const key = String(productId);
+  if (busyProducts.has(key)) return;
+
   if (action === "delete" && !(await showDeleteConfirmation(product))) return;
+  if (busyProducts.has(key)) return;
+  busyProducts.add(key);
+
+  // Lock every button of this product (it can appear in two tables).
+  const rowButtons = $$("tr[data-id] button").filter(
+    (item) => item.closest("tr").dataset.id === key
+  );
+  const busyLabels = {
+    delete: "جارٍ الحذف…",
+    pause: "جارٍ الإيقاف…",
+    resume: "جارٍ الاستئناف…",
+  };
 
   try {
-    await sendProductManagement(product, action);
-    await loadDashboard();
-    if (action === "delete") showActionToast("تم حذف المنتج بنجاح", "success");
-    else if (action === "pause") showActionToast("تم إيقاف متابعة المنتج", "success");
-    else if (action === "resume") showActionToast("تم استئناف متابعة المنتج", "success");
-  } catch (error) {
-    if (!isWebhookError(error)) showActionToast(errorMessage(error));
+    await withBusy(button, busyLabels[action] || "جارٍ التنفيذ…", async () => {
+      try {
+        await sendProductManagement(product, action);
+        await loadDashboard();
+        if (action === "delete") showActionToast("تم حذف المنتج نهائيًا", "success");
+        else if (action === "pause") showActionToast("تم إيقاف متابعة المنتج", "success");
+        else if (action === "resume") showActionToast("تم استئناف متابعة المنتج", "success");
+      } catch (error) {
+        if (!isWebhookError(error)) showActionToast(errorMessage(error));
+      }
+    }, rowButtons.filter((item) => item !== button));
+  } finally {
+    busyProducts.delete(key);
   }
 }
 
@@ -140,6 +189,8 @@ $("#fAdd").addEventListener("submit", async (event) => {
 
   // Capture the form before awaiting the API request.
   const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton.dataset.busy === "1") return; // already submitting
   const formData = Object.fromEntries(new FormData(form));
 
   const host = (() => {
@@ -166,32 +217,34 @@ $("#fAdd").addEventListener("submit", async (event) => {
     return showAuth("login");
   }
 
-  try {
-    const response = await request(CONFIG.addProductUrl, {
-      body: {
-        token,
-        products: [
-          {
-            name: formData.name.trim(),
-            url: formData.url.trim(),
-            target: formData.target ? Number(formData.target) : null,
-            currency: formData.currency,
-          },
-        ],
-      },
-    });
+  await withBusy(submitButton, "جارٍ الإضافة…", async () => {
+    try {
+      const response = await request(CONFIG.addProductUrl, {
+        body: {
+          token,
+          products: [
+            {
+              name: formData.name.trim(),
+              url: formData.url.trim(),
+              target: formData.target ? Number(formData.target) : null,
+              currency: formData.currency,
+            },
+          ],
+        },
+      });
 
-    if (response.error) {
-      throw new Error(response.message || response.error);
+      if (response.error) {
+        throw new Error(response.message || response.error);
+      }
+
+      form.reset();
+      msg("#addMsg", "تم إرسال المنتج للإضافة بنجاح.", "ok");
+      navigate("products");
+      await loadDashboard();
+    } catch (error) {
+      if (!isWebhookError(error)) msg("#addMsg", errorMessage(error), "err");
     }
-
-    form.reset();
-    msg("#addMsg", "تم إرسال المنتج للإضافة بنجاح.", "ok");
-    navigate("products");
-    await loadDashboard();
-  } catch (error) {
-    if (!isWebhookError(error)) msg("#addMsg", errorMessage(error), "err");
-  }
+  });
 });
 
 /* =========================================================
