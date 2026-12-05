@@ -197,6 +197,31 @@ $("#fAdd").addEventListener("submit", async (event) => {
 /* =========================================================
    7. PRICE HISTORY CHART
    ========================================================= */
+/* History table: one Price column, Change column, no Status column */
+function historyTableHtml(allHistory, product) {
+  const currencyOf = (item) => safe(item.currency || product.currency || "EGP");
+  let previous = null;
+  const rows = allHistory.map((item) => {
+    const valid = item.price > 0 && Number.isFinite(item.price);
+    let pct = null;
+    if (valid && previous) pct = ((item.price - previous) / previous) * 100;
+    else if (item.changePercent != null && item.changePercent !== "" && Number.isFinite(Number(item.changePercent))) pct = Number(item.changePercent);
+    if (valid) previous = item.price;
+    return { item, valid, pct };
+  });
+
+  const changeCell = (pct) =>
+    pct === null
+      ? "—"
+      : `<span class="pill ${pct < 0 ? "green" : pct > 0 ? "red" : "gray"}">${pct < 0 ? "↓ " : pct > 0 ? "↑ " : ""}${Math.abs(pct).toFixed(1)}%</span>`;
+
+  return `<div class="history-table-wrap"><table class="history-table"><thead><tr><th>Date</th><th>Price</th><th>Change</th><th>Stock</th><th>Verdict</th></tr></thead><tbody>${rows
+    .slice()
+    .reverse()
+    .map(({ item, valid, pct }) => `<tr><td>${safe(new Date(item.date).toLocaleString("en-GB"))}</td><td>${valid ? money(item.price) + " " + currencyOf(item) : safe(item.rawPrice || "—")}</td><td>${changeCell(pct)}</td><td>${safe(item.stock || "Unknown")}</td><td>${safe(item.verdict || "—")}</td></tr>`)
+    .join("")}</tbody></table></div>`;
+}
+
 $("#chartProduct").onchange = (event) =>
   renderChart(Number(event.target.value));
 
@@ -218,7 +243,7 @@ function renderChart(index) {
   if (!history.length) {
     area.className = "chart-empty";
     area.textContent = "لا يوجد سجل أسعار لهذا المنتج حتى الآن.";
-    if (details) details.innerHTML = `<div class="history-summary"><span class="history-chip">Status: ${safe(product.latestStatus || "—")}</span><span class="history-chip">Stock: ${safe(product.latestStock || "Unknown")}</span><span class="history-chip">Verdict: ${safe(product.latestVerdict || "—")}</span></div>` + (allHistory.length ? `<div class="history-table-wrap"><table class="history-table"><thead><tr><th>Date</th><th>Price</th><th>Raw Price</th><th>Status</th><th>Stock</th><th>Verdict</th></tr></thead><tbody>${allHistory.slice().reverse().map(item => `<tr><td>${safe(new Date(item.date).toLocaleString("en-GB"))}</td><td>${item.price > 0 ? money(item.price) + " " + safe(item.currency || product.currency || "EGP") : "—"}</td><td>${safe(item.rawPrice || "—")}</td><td>${safe(item.status || "—")}</td><td>${safe(item.stock || "Unknown")}</td><td>${safe(item.verdict || "—")}</td></tr>`).join("")}</tbody></table></div>` : "");
+    if (details) details.innerHTML = `<div class="history-summary"><span class="history-chip">Stock: ${safe(product.latestStock || "Unknown")}</span><span class="history-chip">Verdict: ${safe(product.latestVerdict || "—")}</span></div>` + (allHistory.length ? historyTableHtml(allHistory, product) : "");
     return;
   }
 
@@ -319,16 +344,10 @@ function renderChart(index) {
     const latest = history.at(-1);
     details.innerHTML = `
       <div class="history-summary">
-        <span class="history-chip">Status: <b>${safe(product.latestStatus || latest.status || "—")}</b></span>
         <span class="history-chip">Stock: <b>${safe(product.latestStock || latest.stock || "Unknown")}</b></span>
         <span class="history-chip">Verdict: <b>${safe(product.latestVerdict || latest.verdict || "—")}</b></span>
         <span class="history-chip">Change: <b>${latest.changePercent == null ? "—" : Number(latest.changePercent).toFixed(2) + "%"}</b></span>
       </div>
-      <div class="history-table-wrap">
-        <table class="history-table">
-          <thead><tr><th>Date</th><th>Price</th><th>Raw Price</th><th>Status</th><th>Stock</th><th>Verdict</th></tr></thead>
-          <tbody>${allHistory.slice().reverse().map(item => `<tr><td>${safe(new Date(item.date).toLocaleString("en-GB"))}</td><td>${item.price > 0 ? money(item.price) + " " + safe(item.currency || product.currency || "EGP") : "—"}</td><td>${safe(item.rawPrice || "—")}</td><td>${safe(item.status || "—")}</td><td>${safe(item.stock || "Unknown")}</td><td>${safe(item.verdict || "—")}</td></tr>`).join("")}</tbody>
-        </table>
-      </div>`;
+      ${historyTableHtml(allHistory, product)}`;
   }
 }

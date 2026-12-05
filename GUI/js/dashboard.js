@@ -102,7 +102,6 @@ function renderDashboard() {
 function productRow(product) {
   const price = currentPrice(product);
   const changePercent = changePct(product);
-  const reachedTarget = targetHit(product);
   const active = isActive(product);
 
   const change =
@@ -118,11 +117,6 @@ function productRow(product) {
           changePercent < 0 ? "↓ " : changePercent > 0 ? "↑ " : ""
         }${Math.abs(changePercent).toFixed(1)}%</span>`;
 
-  const status = reachedTarget
-    ? '<span class="pill green">وصل للهدف</span>'
-    : active
-      ? '<span class="pill green">نشط</span>'
-      : '<span class="pill gray">متوقف</span>';
 
   return `
     <tr data-id="${safe(product.productId ?? product.product_id ?? product["Product ID"] ?? product.id)}">
@@ -136,7 +130,6 @@ function productRow(product) {
       <td class="num price-cell"><span class="price-value">${price ? money(price) + " EGP" : "—"}</span></td>
       <td class="num price-cell"><span class="price-value">${product.target ? money(product.target) + " EGP" : "—"}</span></td>
       <td>${change}</td>
-      <td>${status}</td>
       <td>
         <div class="actions">
           <button class="action edit" data-action="edit" title="تعديل السعر المستهدف"><span class="action-icon">✎</span><span>تعديل الهدف</span></button>
