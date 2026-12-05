@@ -39,11 +39,43 @@ function isActive(product) {
   return String(product.active ?? product.Active ?? "TRUE").trim().toUpperCase() !== "FALSE";
 }
 
-function changePct(product) {
-  const current = currentPrice(product);
-  const previous = previousPrice(product);
+/* ---------------------------------------------------------
+   PRICE CHANGE - single source of truth.
+   Every "change" shown in the app (dashboard rows, the Change chip
+   and the history table) comes from this one calculation:
+   each valid price compared with the previous valid price.
+   The "Change %" column stored in the sheet is NOT used, so the
+   numbers can never disagree between the views.
+   --------------------------------------------------------- */
+function changesOf(records) {
+  let previous = null;
 
-  return current && previous ? ((current - previous) / previous) * 100 : null;
+  return records.map((item) => {
+    const valid = item.price > 0 && Number.isFinite(item.price);
+    const pct = valid && previous ? ((item.price - previous) / previous) * 100 : null;
+
+    if (valid) previous = item.price;
+
+    return { item, valid, pct };
+  });
+}
+
+function latestChangeOf(records) {
+  const rows = changesOf(records).filter((row) => row.valid);
+  return rows.length ? rows[rows.length - 1].pct : null;
+}
+
+function changePct(product) {
+  return latestChangeOf(historyRecordsOf(product));
+}
+
+function changePill(pct, emptyHtml = "—") {
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) return emptyHtml;
+
+  const kind = pct < 0 ? "green" : pct > 0 ? "red" : "gray";
+  const arrow = pct < 0 ? "↓ " : pct > 0 ? "↑ " : "";
+
+  return `<span class="pill ${kind}">${arrow}${Math.abs(pct).toFixed(1)}%</span>`;
 }
 
 function targetHit(product) {
@@ -104,19 +136,10 @@ function productRow(product) {
   const changePercent = changePct(product);
   const active = isActive(product);
 
-  const change =
-    changePercent === null
-      ? '<span class="pill gray">لا توجد مقارنة</span>'
-      : `<span class="pill ${
-          changePercent < 0
-            ? "green"
-            : changePercent > 0
-              ? "red"
-              : "gray"
-        }">${
-          changePercent < 0 ? "↓ " : changePercent > 0 ? "↑ " : ""
-        }${Math.abs(changePercent).toFixed(1)}%</span>`;
-
+  const change = changePill(
+    changePercent,
+    '<span class="pill gray">لا توجد مقارنة</span>'
+  );
 
   return `
     <tr data-id="${safe(product.productId ?? product.product_id ?? product["Product ID"] ?? product.id)}">

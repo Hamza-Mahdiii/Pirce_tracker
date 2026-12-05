@@ -253,20 +253,8 @@ $("#fAdd").addEventListener("submit", async (event) => {
 /* History table: one Price column, Change column, no Status column */
 function historyTableHtml(allHistory, product) {
   const currencyOf = (item) => safe(item.currency || product.currency || "EGP");
-  let previous = null;
-  const rows = allHistory.map((item) => {
-    const valid = item.price > 0 && Number.isFinite(item.price);
-    let pct = null;
-    if (valid && previous) pct = ((item.price - previous) / previous) * 100;
-    else if (item.changePercent != null && item.changePercent !== "" && Number.isFinite(Number(item.changePercent))) pct = Number(item.changePercent);
-    if (valid) previous = item.price;
-    return { item, valid, pct };
-  });
-
-  const changeCell = (pct) =>
-    pct === null
-      ? "—"
-      : `<span class="pill ${pct < 0 ? "green" : pct > 0 ? "red" : "gray"}">${pct < 0 ? "↓ " : pct > 0 ? "↑ " : ""}${Math.abs(pct).toFixed(1)}%</span>`;
+  const rows = changesOf(allHistory);
+  const changeCell = (pct) => changePill(pct, "—");
 
   return `<div class="history-table-wrap"><table class="history-table"><thead><tr><th>Date</th><th>Price</th><th>Change</th><th>Stock</th><th>Verdict</th></tr></thead><tbody>${rows
     .slice()
@@ -399,7 +387,7 @@ function renderChart(index) {
       <div class="history-summary">
         <span class="history-chip">Stock: <b>${safe(product.latestStock || latest.stock || "Unknown")}</b></span>
         <span class="history-chip">Verdict: <b>${safe(product.latestVerdict || latest.verdict || "—")}</b></span>
-        <span class="history-chip">Change: <b>${latest.changePercent == null ? "—" : Number(latest.changePercent).toFixed(2) + "%"}</b></span>
+        <span class="history-chip">Change: <b>${changePill(latestChangeOf(allHistory), "—")}</b></span>
       </div>
       ${historyTableHtml(allHistory, product)}`;
   }
