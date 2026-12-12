@@ -4,12 +4,12 @@
    in the current n8n setup. Existing endpoints are preserved.
    ========================================================= */
 const CONFIG = {
-  registerUrl: "https://mahdi321123.app.n8n.cloud/webhook/pdt/register",
-  addProductUrl: "https://mahdi321123.app.n8n.cloud/webhook/pdt/products/add",
-  loginUrl: "https://mahdi321123.app.n8n.cloud/webhook/pdt/login",
-  dashboardUrl: "https://mahdi321123.app.n8n.cloud/webhook/pdt/dashboard",
-  manageProductUrl: "https://mahdi321123.app.n8n.cloud/webhook/pdt/products/manage",
-  assistantUrl: "https://mahdi321123.app.n8n.cloud/webhook/pdt/assistant",
+  registerUrl: "https://mahdi32112345.app.n8n.cloud/webhook/pdt/register",
+  addProductUrl: "https://mahdi32112345.app.n8n.cloud/webhook/pdt/products/add",
+  loginUrl: "https://mahdi32112345.app.n8n.cloud/webhook/pdt/login",
+  dashboardUrl: "https://mahdi32112345.app.n8n.cloud/webhook/pdt/dashboard",
+  manageProductUrl: "https://mahdi32112345.app.n8n.cloud/webhook/pdt/products/manage",
+  assistantUrl: "https://mahdi32112345.app.n8n.cloud/webhook/pdt/assistant",
   settingsUrl: "",
   stores: ["amazon.eg", "jumia.com.eg"],
 };
